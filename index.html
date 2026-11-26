@@ -1,0 +1,3639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hikari V.0.2 — Gamified Language RPG &amp; Card Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Fredoka"', 'sans-serif'],
+          },
+          colors: {
+            hikari: {
+              bg: '#090d16',
+              card: '#12192b',
+              surface: '#1a243d',
+              primary: '#fbbf24',
+              accent: '#38bdf8',
+              soul: '#f43f5e',
+              xp: '#a855f7',
+              success: '#10b981',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+
+    /* Tactile 3D Arcade Buttons */
+    .btn-game {
+      transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+      position: relative;
+      top: 0;
+    }
+    .btn-game:active:not(:disabled) {
+      top: 4px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+      color: #1e1b08;
+      box-shadow: 0 5px 0 #b45309;
+    }
+    .btn-gold:active:not(:disabled) { box-shadow: 0 1px 0 #b45309; }
+
+    .btn-cyan {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #0369a1;
+    }
+    .btn-cyan:active:not(:disabled) { box-shadow: 0 1px 0 #0369a1; }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #047857;
+    }
+    .btn-emerald:active:not(:disabled) { box-shadow: 0 1px 0 #047857; }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #9f1239;
+    }
+    .btn-rose:active:not(:disabled) { box-shadow: 0 1px 0 #9f1239; }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #6b21a8;
+    }
+    .btn-purple:active:not(:disabled) { box-shadow: 0 1px 0 #6b21a8; }
+
+    .btn-surface {
+      background: #1a243d;
+      border: 2px solid #2e3d63;
+      color: #e2e8f0;
+      box-shadow: 0 4px 0 #0f1524;
+    }
+    .btn-surface:active:not(:disabled) { box-shadow: 0 1px 0 #0f1524; }
+
+    /* Gamepad / TV Focus Ring */
+    .gamepad-focus, [data-focusable]:focus-visible {
+      outline: 3px solid #fbbf24 !important;
+      outline-offset: 3px;
+      transform: scale(1.02);
+      z-index: 30;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.5) !important;
+    }
+
+    /* ==================== CARD GRADING VISUAL TIERS ==================== */
+    /* 1. Cardboard (New) */
+    .grade-cardboard {
+      background: linear-gradient(145deg, #5c432c 0%, #3f2d1d 100%);
+      border: 3px solid #8c6643;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.4);
+    }
+    /* 2. Bronze (Seen) */
+    .grade-bronze {
+      background: linear-gradient(135deg, #451a03 0%, #78350f 50%, #451a03 100%);
+      border: 3px solid #d97706;
+      box-shadow: 0 0 16px rgba(217, 119, 6, 0.35), inset 0 1px 0 rgba(253, 230, 138, 0.3);
+    }
+    /* 3. Metallic (Known) */
+    .grade-metallic {
+      background: linear-gradient(135deg, #1e293b 0%, #475569 45%, #334155 55%, #0f172a 100%);
+      border: 3px solid #cbd5e1;
+      box-shadow: 0 0 20px rgba(203, 213, 225, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+    /* 4. Holographic (Mastered) */
+    @keyframes holoShift {
+      0% { background-position: 0% 50%; filter: hue-rotate(0deg); }
+      50% { background-position: 100% 50%; filter: hue-rotate(35deg); }
+      100% { background-position: 0% 50%; filter: hue-rotate(0deg); }
+    }
+    .grade-holographic {
+      background: linear-gradient(125deg, #1e1b4b 0%, #312e81 25%, #064e3b 50%, #701a75 75%, #1e1b4b 100%);
+      background-size: 250% 250%;
+      animation: holoShift 5s ease infinite;
+      border: 3px solid #f472b6;
+      box-shadow: 0 0 26px rgba(236, 72, 153, 0.55), 0 0 12px rgba(56, 189, 248, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+    .grade-holographic::after {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+      transform: rotate(25deg);
+      animation: sheenSweep 3.2s infinite linear;
+      pointer-events: none;
+    }
+    @keyframes sheenSweep {
+      0% { transform: translateX(-60%) rotate(25deg); }
+      100% { transform: translateX(60%) rotate(25deg); }
+    }
+
+    /* Foil Peel & Card Evolution Animation */
+    @keyframes foilPeel {
+      0% { transform: scale(0.75) rotateY(90deg); opacity: 0; filter: brightness(2.2); }
+      50% { transform: scale(1.08) rotateY(-12deg); opacity: 1; filter: brightness(1.4); }
+      75% { transform: scale(0.97) rotateY(6deg); }
+      100% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+    }
+    .animate-foil-peel {
+      animation: foilPeel 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Shop Shelf & Chest Animations */
+    @keyframes chestFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .chest-float { animation: chestFloat 3s ease-in-out infinite; }
+
+    @keyframes chestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.1); }
+      40% { transform: rotate(10deg) scale(1.12); }
+      60% { transform: rotate(-8deg) scale(1.1); }
+      80% { transform: rotate(8deg) scale(1.06); }
+    }
+    .chest-shake { animation: chestShake 0.55s ease-in-out; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+    .animate-float { animation: floatSlow 4s ease-in-out infinite; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #2e3d63; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row bg-hikari-bg text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- ==================== SPLASH / ONBOARDING OVERLAY ==================== -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-[#060911] via-[#11192e] to-[#1e1035] flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500">
+    <div class="relative mb-6 animate-float">
+      <div class="w-28 h-28 md:w-36 md:h-36 rounded-3xl bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center shadow-2xl rotate-3">
+        <span class="text-6xl md:text-7xl">☀️</span>
+      </div>
+      <span class="absolute -bottom-3 -right-3 bg-sky-500 text-slate-950 font-display font-bold text-xs px-3 py-1 rounded-full shadow-lg border-2 border-slate-950">V.0.2</span>
+    </div>
+
+    <h1 class="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-yellow-200 to-sky-300 bg-clip-text text-transparent mb-2">
+      HIKARI V.0.2
+    </h1>
+    <p class="font-display text-lg sm:text-2xl font-semibold text-amber-400 max-w-xl mb-3">
+      "This will make you addicted to learning languages."
+    </p>
+    <p class="text-slate-300 text-xs sm:text-sm max-w-lg mb-7 leading-relaxed">
+      Evolve cards from <span class="text-amber-600 font-bold">Cardboard</span> to <span class="text-pink-400 font-bold">Holographic</span>, run <span class="text-amber-300 font-bold">Le Card Store</span>, conquer the <span class="text-rose-400 font-bold">Rune Dungeon</span>, chain <span class="text-emerald-400 font-bold">Shiritori</span>, and master <span class="text-sky-300 font-bold">Elder Futhark, Old Norse, Icelandic &amp; more!</span>
+    </p>
+
+    <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
+      <button data-focusable onclick="closeSplash(false)" class="btn-game btn-gold font-display font-bold text-lg px-8 py-4 rounded-2xl w-full sm:w-auto flex items-center justify-center gap-2">
+        <span>ENTER HIKARI</span>
+        <span>⚡</span>
+      </button>
+      <button data-focusable onclick="closeSplash(true)" class="btn-game btn-surface font-display font-bold text-base px-6 py-4 rounded-2xl w-full sm:w-auto">
+        Sign In / Cloud Sync
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL TOAST / SLIDE-IN NOTIFICATIONS ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ==================== SIDEBAR NAV (TABLET / PC / TV) ==================== -->
+  <aside id="side-nav" class="hidden md:flex md:w-64 lg:w-72 bg-hikari-card border-r border-slate-800/90 flex-col justify-between p-4 shrink-0 z-20">
+    <div>
+      <div class="flex items-center justify-between px-2 py-2 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-slate-950 font-display font-bold text-xl shadow-md">
+            ☀️
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-xl tracking-wide text-white leading-none">HIKARI</h1>
+            <span class="text-[11px] font-bold text-amber-400 tracking-widest">VERSION 0.2</span>
+          </div>
+        </div>
+        <span id="gamepad-badge-side" class="hidden text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-lg font-bold">🎮 ON</span>
+      </div>
+
+      <!-- Language Course Switcher -->
+      <div class="mb-5">
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-bold px-2 mb-1.5 block">Active Course</label>
+        <button data-focusable onclick="openCourseModal()" class="w-full bg-hikari-surface hover:bg-slate-800 border-2 border-slate-700/80 rounded-2xl p-3 flex items-center justify-between transition">
+          <div class="flex items-center gap-3">
+            <span id="side-course-flag" class="text-2xl">🇯🇵</span>
+            <div class="text-left">
+              <div id="side-course-name" class="font-display font-bold text-sm text-white">Japanese</div>
+              <div id="side-course-level" class="text-xs text-sky-400 font-semibold">Course Lv. 1</div>
+            </div>
+          </div>
+          <span class="text-slate-400 text-xs font-bold">▼</span>
+        </button>
+      </div>
+
+      <nav id="desktop-nav-items" class="flex flex-col gap-1.5"></nav>
+    </div>
+
+    <!-- Bottom Profile & Auth Card -->
+    <div class="pt-4 border-t border-slate-800">
+      <button data-focusable onclick="navigate('profile')" class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-hikari-surface transition text-left">
+        <img id="side-pfp" src="https://placehold.co/80x80/1e293b/fbbf24?text=HK" alt="Avatar" class="w-11 h-11 rounded-xl object-cover border-2 border-amber-400 bg-slate-800">
+        <div class="flex-1 min-w-0">
+          <div id="side-username" class="font-display font-bold text-sm text-white truncate">Hikari Explorer</div>
+          <div id="side-auth-status" class="text-xs text-slate-400 truncate">Local Guest • Tap to Sync</div>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col min-h-screen pb-24 md:pb-0 relative overflow-x-hidden">
+
+    <!-- TOP HUD HEADER -->
+    <header class="sticky top-0 z-20 bg-hikari-bg/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Mobile Course Toggle -->
+      <div class="flex items-center gap-2 md:hidden">
+        <button data-focusable onclick="openCourseModal()" class="flex items-center gap-2 bg-hikari-surface border border-slate-700 px-3 py-1.5 rounded-xl">
+          <span id="mobile-course-flag" class="text-xl">🇯🇵</span>
+          <span id="mobile-course-code" class="font-display font-bold text-xs text-white">JPN</span>
+          <span class="text-xs text-slate-400">▼</span>
+        </button>
+      </div>
+
+      <!-- XP & Level Progress Bar -->
+      <div class="hidden sm:flex items-center gap-3 flex-1 max-w-xs">
+        <div class="bg-purple-500/20 border border-purple-500/40 text-purple-300 font-display font-bold text-xs px-2.5 py-1 rounded-lg whitespace-nowrap">
+          LVL <span id="hud-level">1</span>
+        </div>
+        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+          <div id="hud-xp-bar" class="bg-gradient-to-r from-purple-500 to-fuchsia-400 h-full transition-all duration-300" style="width: 25%"></div>
+        </div>
+        <span id="hud-xp-text" class="text-xs font-bold text-slate-400 whitespace-nowrap">25/100 XP</span>
+      </div>
+
+      <!-- Right HUD Stats -->
+      <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+        <!-- Global Wanted Board Quick Badge -->
+        <button data-focusable onclick="openWantedModal()" class="flex items-center gap-1.5 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 px-2.5 py-1.5 rounded-xl transition" title="Global Wanted Board">
+          <span class="text-sm">📌</span>
+          <span id="hud-wanted-count" class="font-display font-bold text-xs text-indigo-300">0 Wanted</span>
+        </button>
+
+        <!-- Store Rep Badge -->
+        <button data-focusable onclick="navigate('minigames')" class="hidden sm:flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1.5 rounded-xl" title="Le Card Store Reputation">
+          <span class="text-sm">🏪</span>
+          <span id="hud-store-rep" class="font-display font-bold text-xs text-emerald-300">Rep 50</span>
+        </button>
+
+        <!-- Rays Currency -->
+        <button data-focusable onclick="navigate('shop')" class="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 px-3 py-1.5 rounded-xl transition" title="Rays Currency - Open Shop">
+          <span class="text-base">☀️</span>
+          <span id="hud-rays" class="font-display font-bold text-sm text-amber-300">300</span>
+        </button>
+
+        <!-- Daily Goal Pill -->
+        <button data-focusable onclick="openSettingsModal()" class="hidden lg:flex items-center gap-1.5 bg-sky-500/15 border border-sky-500/40 px-3 py-1.5 rounded-xl" title="Daily Goal &amp; Burnout Limit">
+          <span class="text-sm">🎯</span>
+          <span id="hud-daily" class="font-display font-bold text-xs text-sky-300">0/20 Goal</span>
+        </button>
+
+        <!-- Settings & Accessibility Trigger -->
+        <button data-focusable onclick="openSettingsModal()" class="p-2 bg-hikari-surface hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300" title="Settings &amp; Accessibility">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- DYNAMIC VIEW CONTAINER -->
+    <main id="app-view" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto"></main>
+  </div>
+
+  <!-- ==================== BOTTOM NAV (MOBILE / FOLDABLE) ==================== -->
+  <nav id="bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-hikari-card/95 backdrop-blur-lg border-t border-slate-800 px-1 py-1.5 flex items-center justify-around"></nav>
+
+  <!-- ==================== COURSE SWITCHER MODAL ==================== -->
+  <div id="course-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display font-bold text-xl text-white">Switch Language Course</h2>
+        <button data-focusable onclick="closeModal('course-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Includes Elder Futhark Runes, Old Norse, Icelandic, Japanese, Spanish, Korean &amp; French.</p>
+      <div id="course-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS & ACCESSIBILITY MODAL ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-xl text-white">Settings &amp; Accessibility</h2>
+        <button data-focusable onclick="closeModal('settings-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Daily Goal vs Burnout Limit -->
+      <div class="bg-hikari-surface p-4 rounded-2xl border border-slate-700 space-y-3">
+        <div>
+          <div class="font-display font-bold text-sm text-emerald-300">1. Daily Study Goal (Rewarded!)</div>
+          <p class="text-xs text-slate-400">Adjust based on your pace (Casual: 10, Regular: 25, Dedicated: 50+). Hitting your goal awards +50 Bonus Rays!</p>
+          <div class="flex items-center gap-2 mt-2">
+            <input id="setting-daily-goal" type="number" min="5" max="500" value="20" class="w-24 bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-bold text-sm">
+            <button data-focusable onclick="setQuickGoal(10)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">Casual (10)</button>
+            <button data-focusable onclick="setQuickGoal(25)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">Regular (25)</button>
+            <button data-focusable onclick="setQuickGoal(60)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">Dedicated (60)</button>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-700 pt-3">
+          <div class="font-display font-bold text-sm text-amber-300">2. Daily Burnout Limit (Anti-Fatigue)</div>
+          <p class="text-xs text-slate-400">Soft cap to remind you to rest your brain after heavy study sessions.</p>
+          <div class="flex items-center gap-2 mt-2">
+            <input id="setting-daily-limit" type="number" min="10" max="1000" value="100" class="w-24 bg-slate-900 border border-slate-600 rounded-xl px-3 py-1.5 text-white font-bold text-sm">
+            <span class="text-xs text-slate-400">words / day</span>
+          </div>
+        </div>
+
+        <button data-focusable onclick="saveStudyGoals()" class="btn-game btn-gold w-full py-2.5 rounded-xl font-display font-bold text-sm">
+          Save Goal &amp; Burnout Limit
+        </button>
+      </div>
+
+      <!-- Dungeon & Minigame Accessibility -->
+      <div class="bg-hikari-surface p-4 rounded-2xl border border-indigo-500/40 space-y-3">
+        <div class="font-display font-bold text-sm text-sky-300">♿ Accessibility Options (Dungeon &amp; Battles)</div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-bold text-xs text-white">Enemy Attack Timer</div>
+            <div class="text-[11px] text-slate-400">Turn OFF for relaxed, untimed defense</div>
+          </div>
+          <button data-focusable id="toggle-dungeon-timer-btn" onclick="toggleDungeonTimer()" class="btn-game btn-emerald px-3.5 py-1.5 rounded-xl font-display font-bold text-xs">
+            TIMER ON
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-bold text-xs text-white">Defense Answer Mode</div>
+            <div class="text-[11px] text-slate-400">Choose 4 Options or Type Answer</div>
+          </div>
+          <button data-focusable id="toggle-dungeon-mode-btn" onclick="toggleDungeonInputMode()" class="btn-game btn-cyan px-3.5 py-1.5 rounded-xl font-display font-bold text-xs">
+            4 OPTIONS
+          </button>
+        </div>
+      </div>
+
+      <!-- Sound & Splash -->
+      <div class="flex items-center justify-between bg-hikari-surface p-3.5 rounded-2xl border border-slate-700">
+        <span class="font-display font-bold text-sm text-white">Synth Sound Effects</span>
+        <button data-focusable id="toggle-sound-btn" onclick="toggleSound()" class="btn-game btn-emerald px-4 py-1.5 rounded-xl font-display font-bold text-xs">ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL WANTED BOARD MODAL ==================== -->
+  <div id="wanted-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-hikari-card border-2 border-indigo-400 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-bold text-xl text-white">📌 Global Wanted Board</h2>
+          <p class="text-xs text-slate-400">Pinned cards have boosted drop rates in Shop Loot Chests &amp; Le Card Store sellers!</p>
+        </div>
+        <button data-focusable onclick="closeModal('wanted-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="global-wanted-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL (No window.confirm) ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-hikari-card border-2 border-rose-500/70 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-4xl">⚠️</div>
+      <h3 id="confirm-title" class="font-display font-bold text-xl text-white">Are you sure?</h3>
+      <p id="confirm-desc" class="text-xs text-slate-300 leading-relaxed">This action cannot be undone.</p>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button data-focusable onclick="closeModal('confirm-modal')" class="btn-game btn-surface py-3 rounded-xl font-display font-bold text-sm">Cancel</button>
+        <button data-focusable id="confirm-yes-btn" class="btn-game btn-rose py-3 rounded-xl font-display font-bold text-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CARD EVOLUTION FOIL-PEEL CELEBRATION MODAL ==================== -->
+  <div id="evolution-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="max-w-sm w-full text-center space-y-5">
+      <div class="text-xs uppercase tracking-widest font-display font-bold text-amber-300 animate-pulse">✨ CARD GRADE EVOLUTION ✨</div>
+      <div id="evo-card-preview" class="animate-foil-peel rounded-3xl p-8 shadow-2xl mx-auto">
+        <div id="evo-badge" class="inline-block text-xs font-display font-bold uppercase px-3 py-1 rounded-full mb-3"></div>
+        <div id="evo-word" class="font-display font-bold text-4xl text-white mb-1"></div>
+        <div id="evo-reading" class="text-sm text-sky-300 font-semibold mb-2"></div>
+        <div id="evo-translation" class="text-lg font-bold text-amber-200"></div>
+      </div>
+      <p id="evo-subtext" class="text-sm text-slate-200 font-semibold"></p>
+      <button data-focusable onclick="closeModal('evolution-modal')" class="btn-game btn-gold px-8 py-3.5 rounded-2xl font-display font-bold text-base">
+        Awesome! ⚡
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT CARD MODAL (WITH MANUAL GRADING) ==================== -->
+  <div id="custom-deck-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="card-modal-title" class="font-display font-bold text-xl text-white">Create / Edit Card</h2>
+        <button data-focusable onclick="closeModal('custom-deck-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="saveCustomCard(event)" class="space-y-3">
+        <input type="hidden" id="edit-card-id" value="">
+        <input type="hidden" id="edit-card-deck-id" value="">
+        <div>
+          <label class="text-xs font-bold text-slate-400 block mb-1">Deck Name</label>
+          <input id="card-deck-name" list="existing-decks-list" required placeholder="e.g., Elder Futhark Runes" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          <datalist id="existing-decks-list"></datalist>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-400 block mb-1">Target Word / Rune *</label>
+            <input id="card-word" required placeholder="e.g., ᚠ (Fehu)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-400 block mb-1">Translation / Meaning *</label>
+            <input id="card-translation" required placeholder="e.g., Wealth / Cattle" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-400 block mb-1">Reading / Phonetic</label>
+            <input id="card-reading" placeholder="e.g., feh-hoo / f" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-amber-300 block mb-1">Manual Card Grade</label>
+            <select id="card-manual-grade" class="w-full bg-slate-900 border border-amber-400/50 rounded-xl px-3 py-2.5 text-sm text-white font-bold">
+              <option value="cardboard">📦 Cardboard (New - 0 pts)</option>
+              <option value="bronze">🥉 Bronze (Seen - 3 pts)</option>
+              <option value="metallic">🥈 Metallic (Known - 7 pts)</option>
+              <option value="holographic">🌈 Holographic (Mastered - 15 pts)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-400 block mb-1">Image URL (Optional)</label>
+            <input id="card-image-url" type="url" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-400 block mb-1">Or Upload Image</label>
+            <input id="card-image-file" type="file" accept="image/*" class="w-full text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-slate-800 file:text-amber-300 file:font-bold">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 block mb-1">Notes / Lore</label>
+          <textarea id="card-notes" rows="2" placeholder="Memory hook or sentence..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white"></textarea>
+        </div>
+        <button data-focusable type="submit" class="btn-game btn-gold w-full py-3.5 rounded-2xl font-display font-bold text-base mt-2">
+          Save Card ⚡
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DECK INSPECTOR & EDITOR MODAL ==================== -->
+  <div id="deck-inspector-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl max-w-3xl w-full p-6 shadow-2xl my-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div class="flex-1 min-w-[200px]">
+          <label class="text-[10px] uppercase font-bold text-slate-400 block">Edit Deck Title</label>
+          <div class="flex gap-2 mt-1">
+            <input id="inspector-deck-title" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-display font-bold text-lg text-white flex-1">
+            <button data-focusable onclick="saveDeckTitleEdit()" class="btn-game btn-cyan px-4 py-2 rounded-xl font-display font-bold text-xs">Rename</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button data-focusable id="inspector-add-card-btn" class="btn-game btn-gold px-4 py-2.5 rounded-xl font-display font-bold text-xs">+ Add Card</button>
+          <button data-focusable onclick="closeModal('deck-inspector-modal')" class="p-2.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+      <div id="inspector-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display font-bold text-2xl text-white">Sync Your Progress</h2>
+        <button data-focusable onclick="closeModal('auth-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-5">Sign in with Google or Email to back up your Card Grades, Store Reputation, Wanted Board, Rays, and Decks across devices.</p>
+
+      <button data-focusable onclick="handleGoogleSignIn()" class="btn-game w-full bg-white text-slate-900 font-display font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-3 mb-4">
+        <span>Continue with Google</span>
+      </button>
+
+      <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+        <input id="auth-email" type="email" required placeholder="player@hikari.app" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white">
+        <input id="auth-password" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white">
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button data-focusable type="submit" onclick="this.form.dataset.mode='login'" class="btn-game btn-cyan py-3 rounded-xl font-display font-bold text-sm">Log In</button>
+          <button data-focusable type="submit" onclick="this.form.dataset.mode='signup'" class="btn-game btn-gold py-3 rounded-xl font-display font-bold text-sm">Sign Up</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== LOOT CHEST REWARD MODAL ==================== -->
+  <div id="crate-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-indigo-950 to-hikari-card border-2 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+      <div class="text-6xl animate-bounce" id="crate-emoji">🎁</div>
+      <h3 class="font-display font-bold text-2xl text-amber-300" id="crate-title">Chest Opened!</h3>
+      <p class="text-slate-200 text-sm leading-relaxed" id="crate-desc">You unlocked a reward!</p>
+      <div id="crate-wanted-banner" class="hidden bg-emerald-500/20 border-2 border-emerald-400 rounded-2xl p-3 text-xs text-emerald-200 font-bold"></div>
+      <button data-focusable onclick="closeModal('crate-modal')" class="btn-game btn-gold w-full py-3 rounded-2xl font-display font-bold">Collect!</button>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT & FIREBASE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hikari-v02-app';
+    let firebaseConfig = null;
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        firebaseConfig = JSON.parse(__firebase_config);
+      }
+    } catch (e) {}
+
+    let app = null, auth = null, db = null;
+    if (firebaseConfig) {
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      } catch (err) {}
+    }
+
+    // ==================== CARD GRADING HELPERS ====================
+    const GRADE_META = {
+      cardboard: {
+        label: 'Cardboard',
+        status: 'New',
+        icon: '📦',
+        minPts: 0,
+        css: 'grade-cardboard',
+        badgeCss: 'bg-amber-900/90 text-amber-200 border border-amber-600',
+        sellMult: 1.0,
+        dungeonRole: 'Shield Pierce + Focus + Inspired Strike'
+      },
+      bronze: {
+        label: 'Bronze',
+        status: 'Seen',
+        icon: '🥉',
+        minPts: 3,
+        css: 'grade-bronze',
+        badgeCss: 'bg-amber-700/90 text-amber-100 border border-amber-400',
+        sellMult: 1.6,
+        dungeonRole: 'Reliable Strike + Minor Heal'
+      },
+      metallic: {
+        label: 'Metallic',
+        status: 'Known',
+        icon: '🥈',
+        minPts: 7,
+        css: 'grade-metallic',
+        badgeCss: 'bg-slate-600/90 text-white border border-slate-300',
+        sellMult: 2.5,
+        dungeonRole: 'Heavy Cleave + Ward Shield'
+      },
+      holographic: {
+        label: 'Holographic',
+        status: 'Mastered',
+        icon: '🌈',
+        minPts: 15,
+        css: 'grade-holographic',
+        badgeCss: 'bg-fuchsia-700/90 text-pink-100 border border-pink-300',
+        sellMult: 4.0,
+        dungeonRole: 'Finisher Burst (3-Turn Cooldown)'
+      }
+    };
+
+    function computeGradeFromCount(count) {
+      if (count >= 15) return 'holographic';
+      if (count >= 7) return 'metallic';
+      if (count >= 3) return 'bronze';
+      return 'cardboard';
+    }
+
+    function normalizeCard(c) {
+      const count = typeof c.correctCount === 'number' ? c.correctCount : 0;
+      const grade = c.grade && GRADE_META[c.grade] ? c.grade : computeGradeFromCount(count);
+      return {
+        ...c,
+        correctCount: count,
+        grade
+      };
+    }
+
+    // ==================== MULTI-LANGUAGE LEXICONS (Including Elder Futhark, Old Norse, Icelandic) ====================
+    const LEXICONS = {
+      ef: [
+        { id: "ef1", word: "ᚠ", reading: "Fehu (f)", pos: "rune", meanings: ["wealth", "cattle", "abundance"], lang: "ef" },
+        { id: "ef2", word: "ᚢ", reading: "Uruz (u)", pos: "rune", meanings: ["aurochs", "strength", "vitality"], lang: "ef" },
+        { id: "ef3", word: "ᚦ", reading: "Thurisaz (þ/th)", pos: "rune", meanings: ["giant", "thorn", "defense"], lang: "ef" },
+        { id: "ef4", word: "ᚨ", reading: "Ansuz (a)", pos: "rune", meanings: ["god", "odin", "wisdom", "mouth"], lang: "ef" },
+        { id: "ef5", word: "ᚱ", reading: "Raido (r)", pos: "rune", meanings: ["ride", "journey", "wagon"], lang: "ef" },
+        { id: "ef6", word: "ᚲ", reading: "Kenaz (k)", pos: "rune", meanings: ["torch", "knowledge", "fire"], lang: "ef" },
+        { id: "ef7", word: "ᚷ", reading: "Gebo (g)", pos: "rune", meanings: ["gift", "generosity", "exchange"], lang: "ef" },
+        { id: "ef8", word: "ᚹ", reading: "Wunjo (w)", pos: "rune", meanings: ["joy", "bliss", "harmony"], lang: "ef" },
+        { id: "ef9", word: "ᚺ", reading: "Hagalaz (h)", pos: "rune", meanings: ["hail", "storm", "disruption"], lang: "ef" },
+        { id: "ef10", word: "ᚾ", reading: "Nauthiz (n)", pos: "rune", meanings: ["need", "necessity", "endurance"], lang: "ef" },
+        { id: "ef11", word: "ᛁ", reading: "Isa (i)", pos: "rune", meanings: ["ice", "stillness", "focus"], lang: "ef" },
+        { id: "ef12", word: "ᛃ", reading: "Jera (j/y)", pos: "rune", meanings: ["year", "harvest", "cycle"], lang: "ef" },
+        { id: "ef13", word: "ᛇ", reading: "Eihwaz (ei)", pos: "rune", meanings: ["yew tree", "resilience", "yggdrasil"], lang: "ef" },
+        { id: "ef14", word: "ᛈ", reading: "Perthro (p)", pos: "rune", meanings: ["fate", "dice cup", "mystery"], lang: "ef" },
+        { id: "ef15", word: "ᛉ", reading: "Algiz (z)", pos: "rune", meanings: ["elk", "protection", "shield"], lang: "ef" },
+        { id: "ef16", word: "ᛊ", reading: "Sowilo (s)", pos: "rune", meanings: ["sun", "light", "victory"], lang: "ef" },
+        { id: "ef17", word: "ᛏ", reading: "Tiwaz (t)", pos: "rune", meanings: ["tyr", "justice", "honor"], lang: "ef" },
+        { id: "ef18", word: "ᛒ", reading: "Berkano (b)", pos: "rune", meanings: ["birch", "birth", "growth"], lang: "ef" },
+        { id: "ef19", word: "ᛖ", reading: "Ehwaz (e)", pos: "rune", meanings: ["horse", "trust", "teamwork"], lang: "ef" },
+        { id: "ef20", word: "ᛗ", reading: "Mannaz (m)", pos: "rune", meanings: ["human", "mankind", "mind"], lang: "ef" },
+        { id: "ef21", word: "ᛚ", reading: "Laguz (l)", pos: "rune", meanings: ["water", "lake", "flow"], lang: "ef" },
+        { id: "ef22", word: "ᛜ", reading: "Ingwaz (ng)", pos: "rune", meanings: ["seed", "fertility", "potential"], lang: "ef" },
+        { id: "ef23", word: "ᛞ", reading: "Dagaz (d)", pos: "rune", meanings: ["day", "dawn", "awakening"], lang: "ef" },
+        { id: "ef24", word: "ᛟ", reading: "Othala (o)", pos: "rune", meanings: ["heritage", "ancestral home", "estate"], lang: "ef" }
+      ],
+      on: [
+        { id: "on1", word: "ljós", reading: "lyohs", pos: "noun", meanings: ["light", "ray"], lang: "on" },
+        { id: "on2", word: "sól", reading: "sohl", pos: "noun", meanings: ["sun"], lang: "on" },
+        { id: "on3", word: "dreki", reading: "dreh-ki", pos: "noun", meanings: ["dragon", "longship"], lang: "on" },
+        { id: "on4", word: "sverð", reading: "sverth", pos: "noun", meanings: ["sword"], lang: "on" },
+        { id: "on5", word: "skjöldr", reading: "skyol-dr", pos: "noun", meanings: ["shield"], lang: "on" },
+        { id: "on6", word: "rún", reading: "roon", pos: "noun", meanings: ["rune", "secret"], lang: "on" },
+        { id: "on7", word: "vatn", reading: "vahtn", pos: "noun", meanings: ["water"], lang: "on" },
+        { id: "on8", word: "eldr", reading: "eldr", pos: "noun", meanings: ["fire"], lang: "on" },
+        { id: "on9", word: "úlf", reading: "oolf", pos: "noun", meanings: ["wolf"], lang: "on" },
+        { id: "on10", word: "hrafn", reading: "hrahfn", pos: "noun", meanings: ["raven"], lang: "on" },
+        { id: "on11", word: "víkingr", reading: "vee-kingr", pos: "noun", meanings: ["viking", "voyager"], lang: "on" },
+        { id: "on12", word: "drekka", reading: "drek-ka", pos: "verb", meanings: ["to drink", "drink"], lang: "on" },
+        { id: "on13", word: "þakka", reading: "thak-ka", pos: "verb", meanings: ["to thank", "thank"], lang: "on" },
+        { id: "on14", word: "ævintýri", reading: "ai-vin-tee-ri", pos: "noun", meanings: ["adventure", "tale"], lang: "on" },
+        { id: "on15", word: "fjall", reading: "fyahtl", pos: "noun", meanings: ["mountain"], lang: "on" },
+        { id: "on16", word: "stjarna", reading: "styar-na", pos: "noun", meanings: ["star"], lang: "on" }
+      ],
+      is: [
+        { id: "is1", word: "ljós", reading: "lyohs", pos: "noun", meanings: ["light", "ray"], lang: "is" },
+        { id: "is2", word: "stjarna", reading: "styar-na", pos: "noun", meanings: ["star"], lang: "is" },
+        { id: "is3", word: "vatn", reading: "vahtn", pos: "noun", meanings: ["water"], lang: "is" },
+        { id: "is4", word: "eldur", reading: "el-dur", pos: "noun", meanings: ["fire"], lang: "is" },
+        { id: "is5", word: "dreki", reading: "dreh-ki", pos: "noun", meanings: ["dragon", "kite"], lang: "is" },
+        { id: "is6", word: "ævintýri", reading: "ai-vin-tee-ri", pos: "noun", meanings: ["adventure", "fairy tale"], lang: "is" },
+        { id: "is7", word: "þakka", reading: "thak-ka", pos: "verb", meanings: ["thank", "to thank"], lang: "is" },
+        { id: "is8", word: "köttur", reading: "koht-tur", pos: "noun", meanings: ["cat"], lang: "is" },
+        { id: "is9", word: "hundur", reading: "hun-dur", pos: "noun", meanings: ["dog"], lang: "is" },
+        { id: "is10", word: "fjall", reading: "fyahtl", pos: "noun", meanings: ["mountain"], lang: "is" },
+        { id: "is11", word: "vinur", reading: "vi-nur", pos: "noun", meanings: ["friend"], lang: "is" },
+        { id: "is12", word: "bók", reading: "bohk", pos: "noun", meanings: ["book"], lang: "is" },
+        { id: "is13", word: "ís", reading: "ees", pos: "noun", meanings: ["ice", "ice cream"], lang: "is" },
+        { id: "is14", word: "sól", reading: "sohl", pos: "noun", meanings: ["sun"], lang: "is" },
+        { id: "is15", word: "náttúra", reading: "nowt-too-ra", pos: "noun", meanings: ["nature"], lang: "is" },
+        { id: "is16", word: "rún", reading: "roon", pos: "noun", meanings: ["rune"], lang: "is" }
+      ],
+      ja: [
+        { id: "10001", word: "光", reading: "ひかり", pos: "noun", meanings: ["light", "ray", "shine"], lang: "ja" },
+        { id: "10002", word: "星", reading: "ほし", pos: "noun", meanings: ["star", "planet"], lang: "ja" },
+        { id: "10003", word: "空", reading: "そら", pos: "noun", meanings: ["sky", "air"], lang: "ja" },
+        { id: "10004", word: "水", reading: "みず", pos: "noun", meanings: ["water"], lang: "ja" },
+        { id: "10005", word: "火", reading: "ひ", pos: "noun", meanings: ["fire", "flame"], lang: "ja" },
+        { id: "10006", word: "風", reading: "かぜ", pos: "noun", meanings: ["wind", "breeze"], lang: "ja" },
+        { id: "10007", word: "山", reading: "やま", pos: "noun", meanings: ["mountain"], lang: "ja" },
+        { id: "10008", word: "川", reading: "かわ", pos: "noun", meanings: ["river"], lang: "ja" },
+        { id: "10009", word: "猫", reading: "ねこ", pos: "noun", meanings: ["cat"], lang: "ja" },
+        { id: "10010", word: "犬", reading: "いぬ", pos: "noun", meanings: ["dog"], lang: "ja" },
+        { id: "10016", word: "友達", reading: "ともだち", pos: "noun", meanings: ["friend"], lang: "ja" },
+        { id: "10018", word: "夢", reading: "ゆめ", pos: "noun", meanings: ["dream"], lang: "ja" },
+        { id: "10022", word: "冒険", reading: "ぼうけん", pos: "noun", meanings: ["adventure"], lang: "ja" },
+        { id: "10023", word: "力", reading: "ちから", pos: "noun", meanings: ["power", "strength"], lang: "ja" }
+      ],
+      es: [
+        { id: "es1", word: "Luz", reading: "loos", pos: "noun", meanings: ["light", "ray"], lang: "es" },
+        { id: "es2", word: "Estrella", reading: "eh-streh-yah", pos: "noun", meanings: ["star"], lang: "es" },
+        { id: "es3", word: "Fuego", reading: "fweh-goh", pos: "noun", meanings: ["fire"], lang: "es" },
+        { id: "es4", word: "Agua", reading: "ah-gwah", pos: "noun", meanings: ["water"], lang: "es" },
+        { id: "es5", word: "Gato", reading: "gah-toh", pos: "noun", meanings: ["cat"], lang: "es" },
+        { id: "es7", word: "Amigo", reading: "ah-mee-goh", pos: "noun", meanings: ["friend"], lang: "es" },
+        { id: "es8", word: "Sueño", reading: "sweh-nyoh", pos: "noun", meanings: ["dream"], lang: "es" }
+      ],
+      ko: [
+        { id: "ko1", word: "빛", reading: "bit", pos: "noun", meanings: ["light", "ray"], lang: "ko" },
+        { id: "ko2", word: "별", reading: "byeol", pos: "noun", meanings: ["star"], lang: "ko" },
+        { id: "ko3", word: "물", reading: "mul", pos: "noun", meanings: ["water"], lang: "ko" },
+        { id: "ko4", word: "불", reading: "bul", pos: "noun", meanings: ["fire"], lang: "ko" },
+        { id: "ko5", word: "고양이", reading: "goyangi", pos: "noun", meanings: ["cat"], lang: "ko" },
+        { id: "ko6", word: "친구", reading: "chingu", pos: "noun", meanings: ["friend"], lang: "ko" }
+      ],
+      fr: [
+        { id: "fr1", word: "Lumière", reading: "loo-myehr", pos: "noun", meanings: ["light"], lang: "fr" },
+        { id: "fr2", word: "Étoile", reading: "ay-twahl", pos: "noun", meanings: ["star"], lang: "fr" },
+        { id: "fr3", word: "Eau", reading: "oh", pos: "noun", meanings: ["water"], lang: "fr" },
+        { id: "fr4", word: "Chat", reading: "shah", pos: "noun", meanings: ["cat"], lang: "fr" }
+      ]
+    };
+
+    const COURSES_META = {
+      ef: { code: "FUTH", name: "Elder Futhark", flag: "ᚠ" },
+      on: { code: "NORS", name: "Old Norse", flag: "ᚦ" },
+      is: { code: "ISL", name: "Icelandic", flag: "🇮🇸" },
+      ja: { code: "JPN", name: "Japanese", flag: "🇯🇵" },
+      es: { code: "ESP", name: "Spanish", flag: "🇪🇸" },
+      ko: { code: "KOR", name: "Korean", flag: "🇰🇷" },
+      fr: { code: "FRA", name: "French", flag: "🇫🇷" }
+    };
+
+    const COMMUNITY_DECKS = {
+      ef: [
+        {
+          id: "comm-ef-1",
+          title: "Freyja's Aett (First 8 Runes)",
+          author: "RunemasterSigurd",
+          downloads: "21.4k",
+          badge: "RUNIC",
+          cards: [
+            { word: "ᚠ", reading: "Fehu (f)", translation: "Wealth", notes: "First rune of Elder Futhark" },
+            { word: "ᚢ", reading: "Uruz (u)", translation: "Strength", notes: "Wild aurochs power" },
+            { word: "ᚦ", reading: "Thurisaz (þ)", translation: "Thorn", notes: "Giant / defensive thorn" },
+            { word: "ᚨ", reading: "Ansuz (a)", translation: "Wisdom", notes: "Rune of Odin & speech" },
+            { word: "ᚱ", reading: "Raido (r)", translation: "Journey", notes: "Riding & movement" },
+            { word: "ᚲ", reading: "Kenaz (k)", translation: "Torch", notes: "Illuminating fire" }
+          ]
+        },
+        {
+          id: "comm-ef-2",
+          title: "Tyr's Aett (Victory & Dawn)",
+          author: "SkaldAstrid",
+          downloads: "16.8k",
+          badge: "ESSENTIAL",
+          cards: [
+            { word: "ᛊ", reading: "Sowilo (s)", translation: "Sun", notes: "Solar light & victory" },
+            { word: "ᛏ", reading: "Tiwaz (t)", translation: "Justice", notes: "Sky god Tyr" },
+            { word: "ᛉ", reading: "Algiz (z)", translation: "Protection", notes: "Elk shield rune" },
+            { word: "ᛞ", reading: "Dagaz (d)", translation: "Dawn", notes: "Breakthrough of day" },
+            { word: "ᛟ", reading: "Othala (o)", translation: "Heritage", notes: "Ancestral hall" }
+          ]
+        }
+      ],
+      on: [
+        {
+          id: "comm-on-1",
+          title: "Eddic & Saga Essentials",
+          author: "SnorriSturluson",
+          downloads: "19.2k",
+          badge: "SAGA",
+          cards: [
+            { word: "ljós", reading: "lyohs", translation: "Light", notes: "Cognate with Hikari!" },
+            { word: "dreki", reading: "dreh-ki", translation: "Dragon", notes: "Also dragon-prowed longship" },
+            { word: "sverð", reading: "sverth", translation: "Sword", notes: "Forged steel blade" },
+            { word: "rún", reading: "roon", translation: "Rune", notes: "Carved secret lore" },
+            { word: "víkingr", reading: "vee-kingr", translation: "Viking", notes: "Sea voyager" }
+          ]
+        }
+      ],
+      is: [
+        {
+          id: "comm-is-1",
+          title: "Reykjavík & Nature Starter",
+          author: "FreydisIS",
+          downloads: "15.7k",
+          badge: "POPULAR",
+          cards: [
+            { word: "ljós", reading: "lyohs", translation: "Light", notes: "Norðurljós = Northern Lights" },
+            { word: "stjarna", reading: "styar-na", translation: "Star", notes: "Shining star" },
+            { word: "ævintýri", reading: "ai-vin-tee-ri", translation: "Adventure", notes: "Great Shiritori word!" },
+            { word: "þakka", reading: "thak-ka", translation: "Thank", notes: "Þakka þér fyrir" },
+            { word: "eldur", reading: "el-dur", translation: "Fire", notes: "Land of fire and ice" }
+          ]
+        }
+      ],
+      ja: [
+        {
+          id: "comm-ja-1",
+          title: "JLPT N5 Starter Pack",
+          author: "SenseiKaito",
+          downloads: "24.2k",
+          badge: "POPULAR",
+          cards: [
+            { word: "光", reading: "ひかり", translation: "Light", notes: "Name of Hikari!" },
+            { word: "猫", reading: "ねこ", translation: "Cat", notes: "Neko = Cat" },
+            { word: "水", reading: "みず", translation: "Water", notes: "Essential survival word" },
+            { word: "友達", reading: "ともだち", translation: "Friend", notes: "Tomo + dachi" },
+            { word: "冒険", reading: "ぼうけん", translation: "Adventure", notes: "Start your quest!" }
+          ]
+        }
+      ],
+      es: [
+        {
+          id: "comm-es-1",
+          title: "Spanish Essentials",
+          author: "SofiaMadrid",
+          downloads: "11.5k",
+          badge: "VERIFIED",
+          cards: [
+            { word: "Luz", reading: "loos", translation: "Light", notes: "La luz del sol" },
+            { word: "Agua", reading: "ah-gwah", translation: "Water", notes: "Un vaso de agua" },
+            { word: "Estrella", reading: "eh-streh-yah", translation: "Star", notes: "Shining bright" }
+          ]
+        }
+      ],
+      ko: [
+        {
+          id: "comm-ko-1",
+          title: "Daily Korean",
+          author: "JisooSeoul",
+          downloads: "18.1k",
+          badge: "HOT",
+          cards: [
+            { word: "빛", reading: "bit", translation: "Light", notes: "Hikari in Korean" },
+            { word: "별", reading: "byeol", translation: "Star", notes: "Star in the sky" },
+            { word: "친구", reading: "chingu", translation: "Friend", notes: "Friend" }
+          ]
+        }
+      ],
+      fr: [
+        {
+          id: "comm-fr-1",
+          title: "Parisian Essentials",
+          author: "LucieParis",
+          downloads: "8.4k",
+          badge: "ESSENTIAL",
+          cards: [
+            { word: "Lumière", reading: "loo-myehr", translation: "Light", notes: "La ville lumière" },
+            { word: "Étoile", reading: "ay-twahl", translation: "Star", notes: "Une étoile" }
+          ]
+        }
+      ]
+    };
+
+    // ==================== APPLICATION STATE ====================
+    function createInitialCourse(lang) {
+      const starterCards = (COMMUNITY_DECKS[lang]?.[0]?.cards || LEXICONS[lang].slice(0, 4).map(e => ({
+        word: e.word,
+        reading: e.reading,
+        translation: e.meanings[0],
+        notes: e.pos
+      }))).map((c, idx) => normalizeCard({
+        id: `${lang}-init-${idx}`,
+        ...c,
+        correctCount: idx === 0 ? 3 : 0, // Give 1 Bronze card as example!
+        grade: idx === 0 ? 'bronze' : 'cardboard'
+      }));
+
+      return {
+        level: 1,
+        xp: 25,
+        reviewedToday: 0,
+        goalClaimedToday: false,
+        decks: [
+          {
+            id: `starter-${lang}`,
+            title: `${COURSES_META[lang].name} Starter Deck`,
+            cards: starterCards
+          }
+        ],
+        journals: [
+          {
+            id: `j-${lang}-1`,
+            date: new Date().toLocaleDateString(),
+            title: `First Steps in ${COURSES_META[lang].name}`,
+            content: `Started mastering ${COURSES_META[lang].name} in Hikari V.0.2!`
+          }
+        ]
+      };
+    }
+
+    const state = {
+      currentTab: 'flashcards',
+      activeLang: 'ef', // Start showcase on Elder Futhark / Old Norse / Icelandic or switchable anytime!
+      rays: 350,
+      dailyGoal: 20,       // Separate rewarded Daily Goal
+      dailyLimit: 100,     // Separate anti-burnout Daily Limit
+      soundEnabled: true,
+      accessibility: {
+        dungeonTimerEnabled: true,
+        dungeonInputMode: 'choice' // 'choice' (4 options) | 'type'
+      },
+      user: null,
+      profile: {
+        username: "Hikari Explorer",
+        bio: "Collecting Holographic cards & running Le Card Store ☀️",
+        pfp: "https://placehold.co/120x120/1e293b/fbbf24?text=HK",
+        links: "https://hikari.app/@explorer"
+      },
+      inventory: {
+        soulPotion: 2,
+        meteorShield: 1,
+        doubleRays: 0
+      },
+      // Le Card Store Persistent State
+      cardStore: {
+        rep: 50,
+        customersServed: 0,
+        posters: [
+          {
+            id: 'poster-default',
+            title: 'Elder Futhark Banner',
+            url: 'https://placehold.co/320x180/1e1b4b/fbbf24?text=ᚠ+RUNIC+TRADING+POST+ᛟ'
+          }
+        ]
+      },
+      // Global Wanted Board (shared across Le Card Store & Loot Chests)
+      wantedBoard: [
+        { id: 'w-init-1', word: 'ᛟ', reading: 'Othala (o)', translation: 'Heritage', lang: 'ef', fulfilled: false },
+        { id: 'w-init-2', word: 'valhöll', reading: 'val-holl', translation: 'Valhalla', lang: 'on', fulfilled: false }
+      ],
+      courses: {
+        ef: createInitialCourse('ef'),
+        on: createInitialCourse('on'),
+        is: createInitialCourse('is'),
+        ja: createInitialCourse('ja'),
+        es: createInitialCourse('es'),
+        ko: createInitialCourse('ko'),
+        fr: createInitialCourse('fr')
+      },
+      importedJMdict: null,
+      jmdictCount: LEXICONS.ja.length,
+      dictQuery: "",
+      srsSession: null,
+      activeGame: null,
+      inspectedDeckId: null
+    };
+
+    // ==================== SYNTH AUDIO ENGINE ====================
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.12, vol = 0.08) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      click: () => playTone(520, 'triangle', 0.07, 0.05),
+      coin: () => { playTone(880, 'sine', 0.09, 0.08); setTimeout(() => playTone(1320, 'sine', 0.14, 0.08), 70); },
+      evolve: () => {
+        [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.18, 0.09), i * 75));
+      },
+      downgrade: () => { playTone(300, 'sawtooth', 0.15, 0.07); setTimeout(() => playTone(210, 'sawtooth', 0.2, 0.07), 90); },
+      combo: (c) => playTone(440 + Math.min(c, 12) * 55, 'triangle', 0.14, 0.08),
+      damage: () => playTone(160, 'sawtooth', 0.22, 0.1),
+      explode: () => { playTone(240, 'square', 0.1, 0.07); setTimeout(() => playTone(660, 'sine', 0.12, 0.07), 50); }
+    };
+
+    // ==================== SLIDE-IN NOTIFICATIONS & CUSTOM CONFIRM ====================
+    window.showToast = function(msg, type = 'info', actionBtnHtml = '') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900/95 border-sky-400 text-white',
+        gold: 'bg-amber-950/95 border-amber-400 text-amber-200',
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-200',
+        danger: 'bg-rose-950/95 border-rose-400 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border-2 px-4 py-3 rounded-2xl shadow-2xl font-display font-semibold text-xs sm:text-sm flex flex-col gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<div>${msg}</div>${actionBtnHtml ? `<div>${actionBtnHtml}</div>` : ''}`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, actionBtnHtml ? 6500 : 3400);
+    };
+
+    window.openConfirmModal = function(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      const yesBtn = document.getElementById('confirm-yes-btn');
+      yesBtn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      openModal('confirm-modal');
+    };
+
+    // ==================== CARD GRADING & EVOLUTION ENGINE ====================
+    function recordCardAttempt(cardId, isCorrect, bonusPts = 1) {
+      if (!cardId) return null;
+      // Search across all decks in active course
+      const course = state.courses[state.activeLang];
+      let targetCard = null;
+      for (const deck of course.decks) {
+        const found = deck.cards.find(c => c.id === cardId);
+        if (found) {
+          targetCard = found;
+          break;
+        }
+      }
+      if (!targetCard) return null;
+
+      const oldGrade = targetCard.grade || 'cardboard';
+      if (isCorrect) {
+        targetCard.correctCount = (targetCard.correctCount || 0) + bonusPts;
+      } else {
+        targetCard.correctCount = Math.max(0, (targetCard.correctCount || 0) - 1);
+      }
+
+      const newGrade = computeGradeFromCount(targetCard.correctCount);
+      targetCard.grade = newGrade;
+
+      const tierOrder = ['cardboard', 'bronze', 'metallic', 'holographic'];
+      const oldIdx = tierOrder.indexOf(oldGrade);
+      const newIdx = tierOrder.indexOf(newGrade);
+
+      if (newIdx > oldIdx) {
+        triggerEvolutionAnimation(targetCard, newGrade);
+      } else if (newIdx < oldIdx) {
+        sfx.downgrade();
+        showToast(`📉 "${targetCard.word}" downgraded to ${GRADE_META[newGrade].icon} ${GRADE_META[newGrade].label}. Keep practicing!`, 'danger');
+      }
+
+      syncToCloud();
+      return targetCard;
+    }
+
+    function triggerEvolutionAnimation(card, newGrade) {
+      const meta = GRADE_META[newGrade];
+      const preview = document.getElementById('evo-card-preview');
+      preview.className = `animate-foil-peel rounded-3xl p-8 shadow-2xl mx-auto ${meta.css}`;
+      document.getElementById('evo-badge').className = `inline-block text-xs font-display font-bold uppercase px-3 py-1 rounded-full mb-3 ${meta.badgeCss}`;
+      document.getElementById('evo-badge').textContent = `${meta.icon} ${meta.label} (${meta.status})`;
+      document.getElementById('evo-word').textContent = card.word;
+      document.getElementById('evo-reading').textContent = card.reading || '';
+      document.getElementById('evo-translation').textContent = card.translation;
+      document.getElementById('evo-subtext').textContent = `Evolved after ${card.correctCount} correct uses! Store Value: ${meta.sellMult}x Rays!`;
+
+      sfx.evolve();
+      openModal('evolution-modal');
+    }
+
+    // ==================== GLOBAL WANTED BOARD HELPERS ====================
+    window.pinToWantedBoard = function(word, reading, translation, lang = state.activeLang) {
+      const exists = state.wantedBoard.some(w => w.word.toLowerCase() === word.toLowerCase() && !w.fulfilled);
+      if (exists) {
+        showToast(`"${word}" is already pinned on your Wanted Board!`, 'info');
+        return;
+      }
+      state.wantedBoard.unshift({
+        id: `want-${Date.now()}`,
+        word,
+        reading,
+        translation,
+        lang,
+        fulfilled: false
+      });
+      sfx.coin();
+      updateHUD();
+      syncToCloud();
+      showToast(`📌 Pinned "${word}" to Global Wanted Board! Drop rates boosted!`, 'gold');
+    };
+
+    function checkAndFulfillWantedCard(word) {
+      const match = state.wantedBoard.find(w => !w.fulfilled && w.word.toLowerCase() === word.toLowerCase());
+      if (match) {
+        match.fulfilled = true;
+        updateHUD();
+        syncToCloud();
+        return match;
+      }
+      return null;
+    }
+
+    window.openWantedModal = function() {
+      const list = document.getElementById('global-wanted-list');
+      if (state.wantedBoard.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 text-sm py-6">No wanted cards yet. When a customer asks for a missing card in Le Card Store, pin it here!</div>`;
+      } else {
+        list.innerHTML = state.wantedBoard.map(w => `
+          <div class="p-3.5 rounded-2xl border ${w.fulfilled ? 'bg-emerald-950/40 border-emerald-500/50 opacity-75' : 'bg-hikari-surface border-indigo-400/50'} flex items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-base ${w.fulfilled ? 'line-through text-emerald-300' : 'text-white'}">
+                ${w.word} <span class="text-xs text-sky-400">${w.reading || ''}</span>
+              </div>
+              <div class="text-xs text-slate-300">Meaning: ${w.translation} • Course: ${COURSES_META[w.lang]?.name || w.lang}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${w.fulfilled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                ${w.fulfilled ? '✓ OBTAINED' : '🔍 HUNTING'}
+              </span>
+              <button onclick="removeWantedItem('${w.id}')" class="text-xs text-slate-400 hover:text-rose-400 px-1.5">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      openModal('wanted-modal');
+    };
+
+    window.removeWantedItem = function(id) {
+      state.wantedBoard = state.wantedBoard.filter(w => w.id !== id);
+      updateHUD();
+      syncToCloud();
+      openWantedModal();
+    };
+
+    // ==================== FIREBASE CLOUD SYNC ====================
+    async function syncToCloud() {
+      if (!db || !auth || !auth.currentUser) return;
+      try {
+        const uid = auth.currentUser.uid;
+        const userRef = doc(db, 'artifacts', appId, 'users', uid, 'hikariState', 'v02');
+        await setDoc(userRef, {
+          activeLang: state.activeLang,
+          rays: state.rays,
+          dailyGoal: state.dailyGoal,
+          dailyLimit: state.dailyLimit,
+          accessibility: state.accessibility,
+          profile: state.profile,
+          inventory: state.inventory,
+          cardStore: JSON.stringify(state.cardStore),
+          wantedBoard: JSON.stringify(state.wantedBoard),
+          courses: JSON.stringify(state.courses),
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {}
+    }
+
+    async function loadFromCloud(uid) {
+      if (!db) return;
+      try {
+        const userRef = doc(db, 'artifacts', appId, 'users', uid, 'hikariState', 'v02');
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.activeLang) state.activeLang = data.activeLang;
+          if (typeof data.rays === 'number') state.rays = data.rays;
+          if (typeof data.dailyGoal === 'number') state.dailyGoal = data.dailyGoal;
+          if (typeof data.dailyLimit === 'number') state.dailyLimit = data.dailyLimit;
+          if (data.accessibility) state.accessibility = { ...state.accessibility, ...data.accessibility };
+          if (data.profile) state.profile = { ...state.profile, ...data.profile };
+          if (data.inventory) state.inventory = { ...state.inventory, ...data.inventory };
+          if (data.cardStore) state.cardStore = JSON.parse(data.cardStore);
+          if (data.wantedBoard) state.wantedBoard = JSON.parse(data.wantedBoard);
+          if (data.courses) state.courses = { ...state.courses, ...JSON.parse(data.courses) };
+          updateHUD();
+          renderCurrentView();
+        }
+      } catch (err) {}
+    }
+
+    async function initAuth() {
+      if (!auth) return;
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (e) {}
+
+      onAuthStateChanged(auth, async (user) => {
+        state.user = user;
+        updateHUD();
+        if (user) await loadFromCloud(user.uid);
+      });
+    }
+
+    window.handleGoogleSignIn = async function() {
+      if (!auth) {
+        state.profile.username = "Google Learner";
+        closeModal('auth-modal');
+        updateHUD();
+        showToast("Signed in locally!", "info");
+        return;
+      }
+      try {
+        const res = await signInWithPopup(auth, new GoogleAuthProvider());
+        if (res.user.displayName) state.profile.username = res.user.displayName;
+        if (res.user.photoURL) state.profile.pfp = res.user.photoURL;
+        closeModal('auth-modal');
+        await syncToCloud();
+        updateHUD();
+        renderCurrentView();
+        showToast(`Synced with Google as ${state.profile.username}!`, "success");
+      } catch (err) {
+        showToast("Popup blocked in preview frame. Use Email Sign Up below!", "danger");
+      }
+    };
+
+    window.handleEmailAuth = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const mode = e.target.dataset.mode || 'login';
+      if (!auth) {
+        state.profile.username = email.split('@')[0];
+        closeModal('auth-modal');
+        updateHUD();
+        return;
+      }
+      try {
+        if (mode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          state.profile.username = email.split('@')[0];
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+        closeModal('auth-modal');
+        await syncToCloud();
+        updateHUD();
+        renderCurrentView();
+        showToast("Account synced!", "success");
+      } catch (err) {
+        showToast(err.message.replace("Firebase:", "").trim(), "danger");
+      }
+    };
+
+    window.handleSignOut = async function() {
+      if (auth) {
+        try { await signOut(auth); await signInAnonymously(auth); } catch (e) {}
+      }
+      updateHUD();
+      renderCurrentView();
+      showToast("Signed out.", "info");
+    };
+
+    // ==================== REWARDS & PROGRESSION ====================
+    function rewardPlayer(raysEarned, xpEarned, reason = "") {
+      const mult = state.inventory.doubleRays > 0 ? 2 : 1;
+      const totalRays = Math.round(raysEarned * mult);
+      state.rays += totalRays;
+
+      const course = state.courses[state.activeLang];
+      course.xp += xpEarned;
+      const xpNeeded = course.level * 100;
+      if (course.xp >= xpNeeded) {
+        course.xp -= xpNeeded;
+        course.level += 1;
+        showToast(`🎉 COURSE LEVEL UP! ${COURSES_META[state.activeLang].name} Lv.${course.level}!`, "gold");
+      } else if (reason) {
+        showToast(`${reason} +${totalRays} Rays ☀️ & +${xpEarned} XP`, "gold");
+      }
+
+      sfx.coin();
+      updateHUD();
+      syncToCloud();
+    }
+
+    // ==================== NAVIGATION & HUD ====================
+    const NAV_ITEMS = [
+      { id: 'flashcards', label: 'Flashcards', icon: '⚡' },
+      { id: 'decks', label: 'Decks', icon: '🗂️' },
+      { id: 'minigames', label: 'Arcade & RPG', icon: '🎮' },
+      { id: 'shop', label: 'Chest Shop', icon: '🧰' },
+      { id: 'dictionary', label: 'Dictionary', icon: '📖' },
+      { id: 'journal', label: 'Journal', icon: '✍️' },
+      { id: 'profile', label: 'Profile', icon: '👤' }
+    ];
+
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktop-nav-items');
+      const bottomNav = document.getElementById('bottom-nav');
+
+      desktopNav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.currentTab === item.id;
+        return `
+          <button data-focusable onclick="navigate('${item.id}')"
+            class="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl font-display font-bold text-sm transition-all ${
+              active
+                ? 'bg-sky-500/20 border-2 border-sky-400 text-white shadow-md'
+                : 'text-slate-400 hover:bg-hikari-surface hover:text-slate-100 border-2 border-transparent'
+            }">
+            <span class="text-xl">${item.icon}</span>
+            <span class="tracking-wide uppercase">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      bottomNav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.currentTab === item.id;
+        return `
+          <button data-focusable onclick="navigate('${item.id}')"
+            class="flex flex-col items-center justify-center py-1.5 px-1.5 rounded-xl transition-all ${
+              active ? 'bg-sky-500/20 text-amber-300 scale-105' : 'text-slate-400'
+            }">
+            <span class="text-lg leading-none mb-0.5">${item.icon}</span>
+            <span class="text-[9px] font-display font-bold tracking-tight">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateHUD() {
+      const courseMeta = COURSES_META[state.activeLang];
+      const courseData = state.courses[state.activeLang];
+      const xpNeeded = courseData.level * 100;
+      const pct = Math.min(100, Math.round((courseData.xp / xpNeeded) * 100));
+
+      document.getElementById('side-course-flag').textContent = courseMeta.flag;
+      document.getElementById('side-course-name').textContent = courseMeta.name;
+      document.getElementById('side-course-level').textContent = `Course Lv. ${courseData.level}`;
+
+      document.getElementById('mobile-course-flag').textContent = courseMeta.flag;
+      document.getElementById('mobile-course-code').textContent = courseMeta.code;
+
+      document.getElementById('hud-level').textContent = courseData.level;
+      document.getElementById('hud-xp-bar').style.width = `${pct}%`;
+      document.getElementById('hud-xp-text').textContent = `${courseData.xp}/${xpNeeded} XP`;
+
+      document.getElementById('hud-rays').textContent = state.rays;
+      document.getElementById('hud-daily').textContent = `${courseData.reviewedToday}/${state.dailyGoal} Goal`;
+      document.getElementById('hud-store-rep').textContent = `Rep ${state.cardStore.rep}`;
+
+      const activeWanted = state.wantedBoard.filter(w => !w.fulfilled).length;
+      document.getElementById('hud-wanted-count').textContent = `${activeWanted} Wanted`;
+
+      document.getElementById('side-username').textContent = state.profile.username;
+      document.getElementById('side-pfp').src = state.profile.pfp;
+      const isSignedIn = state.user && !state.user.isAnonymous;
+      document.getElementById('side-auth-status').textContent = isSignedIn
+        ? `☁️ Synced (${state.user.email || 'Google'})`
+        : 'Local Guest • Tap to Sync';
+    }
+
+    window.navigate = function(tab) {
+      sfx.click();
+      cleanupActiveMinigames();
+      state.currentTab = tab;
+      renderNavigation();
+      renderCurrentView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // ==================== SPLASH, MODALS & SETTINGS ====================
+    window.closeSplash = function(openAuthAfter = false) {
+      sfx.coin();
+      const splash = document.getElementById('splash-screen');
+      splash.style.opacity = '0';
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        if (openAuthAfter) openModal('auth-modal');
+      }, 400);
+    };
+
+    window.openModal = function(id) {
+      sfx.click();
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    window.closeModal = function(id) {
+      sfx.click();
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    window.openCourseModal = function() {
+      const list = document.getElementById('course-list');
+      list.innerHTML = Object.entries(COURSES_META).map(([lang, meta]) => {
+        const c = state.courses[lang];
+        const isCurrent = state.activeLang === lang;
+        return `
+          <button data-focusable onclick="switchCourse('${lang}')"
+            class="flex items-center justify-between p-3.5 rounded-2xl border-2 transition ${
+              isCurrent ? 'bg-sky-500/20 border-sky-400' : 'bg-hikari-surface border-slate-700 hover:border-slate-500'
+            }">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${meta.flag}</span>
+              <div class="text-left">
+                <div class="font-display font-bold text-sm text-white">${meta.name}</div>
+                <div class="text-[11px] text-slate-400">Lv.${c.level} • ${c.decks.reduce((acc, d) => acc + d.cards.length, 0)} Cards</div>
+              </div>
+            </div>
+            ${isCurrent ? '<span class="bg-sky-400 text-slate-950 font-display font-bold text-[10px] px-2 py-0.5 rounded-lg">ACTIVE</span>' : ''}
+          </button>
+        `;
+      }).join('');
+      openModal('course-modal');
+    };
+
+    window.switchCourse = function(lang) {
+      sfx.coin();
+      state.activeLang = lang;
+      state.srsSession = null;
+      cleanupActiveMinigames();
+      closeModal('course-modal');
+      updateHUD();
+      renderCurrentView();
+      syncToCloud();
+      showToast(`Switched to ${COURSES_META[lang].flag} ${COURSES_META[lang].name}!`, "info");
+    };
+
+    window.openSettingsModal = function() {
+      document.getElementById('setting-daily-goal').value = state.dailyGoal;
+      document.getElementById('setting-daily-limit').value = state.dailyLimit;
+      syncAccessibilityButtons();
+      openModal('settings-modal');
+    };
+
+    window.setQuickGoal = function(val) {
+      document.getElementById('setting-daily-goal').value = val;
+    };
+
+    window.saveStudyGoals = function() {
+      const g = parseInt(document.getElementById('setting-daily-goal').value, 10);
+      const l = parseInt(document.getElementById('setting-daily-limit').value, 10);
+      if (g >= 1) state.dailyGoal = g;
+      if (l >= 5) state.dailyLimit = l;
+      updateHUD();
+      renderCurrentView();
+      syncToCloud();
+      closeModal('settings-modal');
+      showToast(`🎯 Daily Goal: ${state.dailyGoal} | Burnout Limit: ${state.dailyLimit}`, "success");
+    };
+
+    function syncAccessibilityButtons() {
+      const tBtn = document.getElementById('toggle-dungeon-timer-btn');
+      const mBtn = document.getElementById('toggle-dungeon-mode-btn');
+      if (tBtn) {
+        tBtn.textContent = state.accessibility.dungeonTimerEnabled ? 'TIMER ON' : 'TIMER OFF';
+        tBtn.className = `btn-game ${state.accessibility.dungeonTimerEnabled ? 'btn-emerald' : 'btn-surface'} px-3.5 py-1.5 rounded-xl font-display font-bold text-xs`;
+      }
+      if (mBtn) {
+        mBtn.textContent = state.accessibility.dungeonInputMode === 'choice' ? '4 OPTIONS' : 'TYPING MODE';
+        mBtn.className = `btn-game ${state.accessibility.dungeonInputMode === 'choice' ? 'btn-cyan' : 'btn-purple'} px-3.5 py-1.5 rounded-xl font-display font-bold text-xs`;
+      }
+    }
+
+    window.toggleDungeonTimer = function(forceOff = false) {
+      state.accessibility.dungeonTimerEnabled = forceOff ? false : !state.accessibility.dungeonTimerEnabled;
+      syncAccessibilityButtons();
+      syncToCloud();
+      if (state.activeGame === 'dungeon') renderCurrentView();
+      showToast(state.accessibility.dungeonTimerEnabled ? "⏱️ Defense Timer Enabled" : "♿ Defense Timer Disabled (Relaxed Mode)", "info");
+    };
+
+    window.toggleDungeonInputMode = function() {
+      state.accessibility.dungeonInputMode = state.accessibility.dungeonInputMode === 'choice' ? 'type' : 'choice';
+      syncAccessibilityButtons();
+      syncToCloud();
+      if (state.activeGame === 'dungeon') renderCurrentView();
+    };
+
+    window.toggleSound = function() {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('toggle-sound-btn');
+      btn.textContent = state.soundEnabled ? 'ON' : 'OFF';
+      btn.className = `btn-game ${state.soundEnabled ? 'btn-emerald' : 'btn-rose'} px-4 py-1.5 rounded-xl font-display font-bold text-xs`;
+    };
+
+    function getActiveLexicon() {
+      if (state.activeLang === 'ja' && state.importedJMdict) return state.importedJMdict;
+      return LEXICONS[state.activeLang] || [];
+    }
+
+    function getAllDeckCards() {
+      const course = state.courses[state.activeLang];
+      const cards = [];
+      course.decks.forEach(d => {
+        d.cards.forEach(c => cards.push({ ...normalizeCard(c), deckTitle: d.title, deckId: d.id }));
+      });
+      return cards;
+    }
+
+    // ==================== VIEW 1: FLASHCARDS (Separate Goal & Limit, Run Souls, Card Evolution) ====================
+    function renderFlashcardsView() {
+      const course = state.courses[state.activeLang];
+      const meta = COURSES_META[state.activeLang];
+      const allCards = getAllDeckCards();
+
+      const goalPct = Math.min(100, Math.round((course.reviewedToday / state.dailyGoal) * 100));
+      const limitPct = Math.min(100, Math.round((course.reviewedToday / state.dailyLimit) * 100));
+      const goalMet = course.reviewedToday >= state.dailyGoal;
+      const limitReached = course.reviewedToday >= state.dailyLimit;
+
+      // Grade breakdown stats
+      const gradeCounts = { cardboard: 0, bronze: 0, metallic: 0, holographic: 0 };
+      allCards.forEach(c => { gradeCounts[c.grade] = (gradeCounts[c.grade] || 0) + 1; });
+
+      if (!state.srsSession) {
+        return `
+          <div class="space-y-6">
+            <div class="bg-gradient-to-r from-indigo-950 via-hikari-card to-sky-950 border-2 border-slate-700/80 rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-xl">
+              <div class="space-y-4 text-center lg:text-left max-w-xl w-full">
+                <div class="inline-flex items-center gap-2 bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-display font-bold px-3 py-1 rounded-full">
+                  <span>${meta.flag} ${meta.name.toUpperCase()} SRS &amp; CARD EVOLUTION</span>
+                </div>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+                  Evolve Your Deck to <span class="text-pink-400">Holographic 🌈</span>
+                </h2>
+                <p class="text-slate-300 text-xs sm:text-sm">
+                  3 correct answers = <span class="text-amber-400 font-bold">Bronze</span> • 7 = <span class="text-slate-200 font-bold">Metallic</span> • 15 = <span class="text-pink-400 font-bold">Holographic</span>. Wrong answers downgrade! Each SRS run starts with 5 fresh Run Souls ❤️.
+                </p>
+
+                <!-- Separate Daily Goal vs Daily Burnout Limit Bars -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="bg-slate-900/80 border border-emerald-500/40 rounded-2xl p-3">
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                      <span class="text-emerald-300">🎯 Daily Goal (Rewarded)</span>
+                      <span class="text-white">${course.reviewedToday} / ${state.dailyGoal}</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                      <div class="bg-emerald-400 h-full transition-all duration-500" style="width: ${goalPct}%"></div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1">
+                      ${goalMet ? '✅ Daily Goal Bonus Unlocked!' : `${Math.max(0, state.dailyGoal - course.reviewedToday)} left for +50 Rays bonus`}
+                    </div>
+                  </div>
+
+                  <div class="bg-slate-900/80 border border-amber-500/40 rounded-2xl p-3">
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                      <span class="text-amber-300">🛡️ Burnout Limit</span>
+                      <span class="text-white">${course.reviewedToday} / ${state.dailyLimit}</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                      <div class="bg-amber-400 h-full transition-all duration-500" style="width: ${limitPct}%"></div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1">
+                      ${limitReached ? '⚠️ Daily burnout cap reached (rest recommended)' : 'Paced to prevent study fatigue'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Launch Box -->
+              <div class="bg-hikari-surface border-2 border-slate-700 rounded-3xl p-6 w-full lg:w-80 text-center space-y-4 shrink-0">
+                <div class="grid grid-cols-4 gap-1.5 text-center bg-slate-900/70 p-2.5 rounded-2xl">
+                  <div><div class="text-sm">📦</div><div class="font-display font-bold text-sm text-amber-500">${gradeCounts.cardboard}</div></div>
+                  <div><div class="text-sm">🥉</div><div class="font-display font-bold text-sm text-amber-400">${gradeCounts.bronze}</div></div>
+                  <div><div class="text-sm">🥈</div><div class="font-display font-bold text-sm text-slate-200">${gradeCounts.metallic}</div></div>
+                  <div><div class="text-sm">🌈</div><div class="font-display font-bold text-sm text-pink-400">${gradeCounts.holographic}</div></div>
+                </div>
+
+                <button data-focusable onclick="startSrsRun()" class="btn-game btn-gold w-full py-4 rounded-2xl font-display font-bold text-lg">
+                  ${limitReached ? '🔥 OVERDRIVE RUN' : '⚡ START SRS RUN'}
+                </button>
+                <button data-focusable onclick="openSettingsModal()" class="text-xs text-slate-400 hover:text-amber-300 underline font-semibold">
+                  Adjust Goal (${state.dailyGoal}) &amp; Limit (${state.dailyLimit})
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Active SRS Run
+      const s = state.srsSession;
+      const card = s.queue[s.index];
+      if (!card) {
+        return `
+          <div class="max-w-lg mx-auto bg-hikari-card border-2 border-amber-400 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
+            <div class="text-6xl animate-bounce">🏆</div>
+            <h2 class="font-display font-bold text-3xl text-amber-300">SRS Run Complete!</h2>
+            <p class="text-slate-300 text-sm">Max Combo: <span class="text-sky-400 font-bold">${s.maxCombo}x</span> • Run Souls Remaining: <span class="text-rose-400 font-bold">${s.runSouls}/5 ❤️</span></p>
+            <div class="grid grid-cols-2 gap-3 bg-hikari-surface p-4 rounded-2xl">
+              <div><div class="font-display font-bold text-2xl text-amber-400">+${s.raysEarned} ☀️</div><div class="text-xs text-slate-400">Rays Earned</div></div>
+              <div><div class="font-display font-bold text-2xl text-purple-400">+${s.xpEarned} XP</div><div class="text-xs text-slate-400">Course XP</div></div>
+            </div>
+            <div class="flex gap-3">
+              <button data-focusable onclick="startSrsRun()" class="btn-game btn-gold flex-1 py-3.5 rounded-2xl font-display font-bold">Another Run 🔥</button>
+              <button data-focusable onclick="endSrsRun()" class="btn-game btn-surface flex-1 py-3.5 rounded-2xl font-display font-bold">Finish</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const gMeta = GRADE_META[card.grade || 'cardboard'];
+      const progressPct = Math.round((s.index / s.queue.length) * 100);
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <button data-focusable onclick="endSrsRun()" class="btn-game btn-surface px-3.5 py-2 rounded-xl font-display font-bold text-xs">✕ Quit Run</button>
+            <div class="flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-rose-300">
+              Run Souls: ${'❤️'.repeat(s.runSouls)}${'🖤'.repeat(5 - s.runSouls)}
+            </div>
+            <div class="bg-amber-500/20 border border-amber-400/50 text-amber-300 font-display font-bold text-xs px-3 py-1.5 rounded-xl">
+              🔥 ${s.combo}x
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+            <div class="bg-sky-400 h-full transition-all duration-300" style="width: ${progressPct}%"></div>
+          </div>
+
+          <!-- Graded 3D Card -->
+          <div onclick="flipSrsCard()" data-focusable class="cursor-pointer ${gMeta.css} rounded-3xl p-6 sm:p-10 min-h-[290px] flex flex-col items-center justify-center text-center transition-all relative">
+            <span class="absolute top-4 left-4 text-[11px] font-display font-bold px-2.5 py-1 rounded-full ${gMeta.badgeCss}">
+              ${gMeta.icon} ${gMeta.label} (${card.correctCount || 0} pts)
+            </span>
+            <span class="absolute top-4 right-4 text-xs text-slate-200/80 font-bold">${s.index + 1} / ${s.queue.length}</span>
+
+            ${!s.flipped ? `
+              ${card.image ? `<img src="${card.image}" onerror="this.style.display='none'" class="w-24 h-24 object-cover rounded-2xl mb-4 border-2 border-white/20">` : ''}
+              <div class="font-display font-bold text-4xl sm:text-5xl text-white mb-2 drop-shadow">${card.word}</div>
+              ${card.reading ? `<div class="text-sky-200 font-semibold text-base sm:text-lg">${card.reading}</div>` : ''}
+              <div class="mt-8 text-xs text-white/70 animate-pulse">Tap card or press Space to reveal</div>
+            ` : `
+              <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold mb-1">Meaning</div>
+              <div class="font-display font-bold text-3xl sm:text-4xl text-emerald-200 mb-2">${card.translation}</div>
+              <div class="text-white/90 text-base font-bold mb-2">${card.word} ${card.reading ? `(${card.reading})` : ''}</div>
+              ${card.notes ? `<div class="bg-black/40 border border-white/15 rounded-xl px-4 py-2 text-xs text-slate-200 max-w-md mt-2">${card.notes}</div>` : ''}
+            `}
+          </div>
+
+          ${!s.flipped ? `
+            <button data-focusable onclick="flipSrsCard()" class="btn-game btn-cyan w-full py-4 rounded-2xl font-display font-bold text-lg">Reveal Answer 👀</button>
+          ` : `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <button data-focusable onclick="answerSrsCard('again')" class="btn-game btn-rose py-3.5 rounded-2xl font-display font-bold text-sm">Wrong (-1 ❤️ &amp; Downgrade)</button>
+              <button data-focusable onclick="answerSrsCard('hard')" class="btn-game btn-surface py-3.5 rounded-2xl font-display font-bold text-sm">Hard (+5 ☀️)</button>
+              <button data-focusable onclick="answerSrsCard('good')" class="btn-game btn-emerald py-3.5 rounded-2xl font-display font-bold text-sm">Good (+10 ☀️)</button>
+              <button data-focusable onclick="answerSrsCard('easy')" class="btn-game btn-gold py-3.5 rounded-2xl font-display font-bold text-sm">Easy (+15 ☀️)</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    window.startSrsRun = function() {
+      const deckCards = getAllDeckCards();
+      const dictCards = getActiveLexicon().slice(0, 6).map(e => normalizeCard({
+        id: null,
+        word: e.word,
+        reading: e.reading,
+        translation: e.meanings.join(', '),
+        notes: `Dictionary (${e.pos})`,
+        correctCount: 0,
+        grade: 'cardboard'
+      }));
+
+      const queue = [...deckCards, ...dictCards].sort(() => Math.random() - 0.5).slice(0, 10);
+      if (queue.length === 0) {
+        showToast("Add cards to your deck first!", "info");
+        return;
+      }
+
+      sfx.coin();
+      state.srsSession = {
+        queue,
+        index: 0,
+        flipped: false,
+        combo: 0,
+        maxCombo: 0,
+        runSouls: 5, // Fresh Hollow Knight style run masks!
+        raysEarned: 0,
+        xpEarned: 0
+      };
+      renderCurrentView();
+    };
+
+    window.flipSrsCard = function() {
+      if (!state.srsSession) return;
+      sfx.click();
+      state.srsSession.flipped = !state.srsSession.flipped;
+      renderCurrentView();
+    };
+
+    window.answerSrsCard = function(rating) {
+      const s = state.srsSession;
+      if (!s) return;
+      const course = state.courses[state.activeLang];
+      const currentCard = s.queue[s.index];
+
+      if (rating === 'again') {
+        s.combo = 0;
+        s.runSouls -= 1;
+        sfx.damage();
+        if (currentCard.id) recordCardAttempt(currentCard.id, false);
+        s.queue.push({ ...currentCard });
+        if (s.runSouls <= 0) {
+          showToast("💔 Run Souls depleted! Your masks will reset next run.", "danger");
+          state.srsSession = null;
+          renderCurrentView();
+          return;
+        }
+      } else {
+        s.combo += 1;
+        s.maxCombo = Math.max(s.maxCombo, s.combo);
+        sfx.combo(s.combo);
+
+        if (currentCard.id) {
+          const updated = recordCardAttempt(currentCard.id, true, rating === 'easy' ? 2 : 1);
+          if (updated) currentCard.grade = updated.grade;
+        }
+
+        const baseRays = rating === 'easy' ? 15 : rating === 'good' ? 10 : 5;
+        const totalRays = baseRays + Math.min(10, s.combo);
+        const xp = 12 + s.combo * 2;
+        s.raysEarned += totalRays;
+        s.xpEarned += xp;
+        course.reviewedToday += 1;
+
+        // Check if Daily Goal just hit!
+        if (course.reviewedToday >= state.dailyGoal && !course.goalClaimedToday) {
+          course.goalClaimedToday = true;
+          rewardPlayer(totalRays + 50, xp + 30, "🎯 DAILY GOAL HIT! (+50 Bonus Rays!)");
+        } else {
+          rewardPlayer(totalRays, xp);
+        }
+      }
+
+      s.index += 1;
+      s.flipped = false;
+      renderCurrentView();
+    };
+
+    window.endSrsRun = function() {
+      state.srsSession = null;
+      renderCurrentView();
+    };
+
+    // ==================== VIEW 2: DECKS (WITH EDIT, MANUAL GRADING & CONFIRM DELETE) ====================
+    function renderDecksView() {
+      const course = state.courses[state.activeLang];
+      const meta = COURSES_META[state.activeLang];
+      const communityList = COMMUNITY_DECKS[state.activeLang] || [];
+
+      return `
+        <div class="space-y-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">${meta.flag} ${meta.name} Decks</h2>
+              <p class="text-slate-400 text-sm">Inspect decks, manually grade cards (Cardboard → Holographic), edit, or delete safely.</p>
+            </div>
+            <button data-focusable onclick="openCustomDeckModal()" class="btn-game btn-gold px-5 py-3.5 rounded-2xl font-display font-bold text-sm">
+              + Create Card / Deck
+            </button>
+          </div>
+
+          <!-- Your Decks -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${course.decks.map(deck => `
+              <div class="bg-hikari-card border-2 border-slate-800 rounded-3xl p-5 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="font-display font-bold text-lg text-white truncate">${deck.title}</span>
+                    <span class="bg-sky-500/20 text-sky-300 text-xs font-bold px-2.5 py-1 rounded-lg shrink-0">${deck.cards.length} cards</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 mt-3">
+                    ${deck.cards.slice(0, 6).map(rawC => {
+                      const c = normalizeCard(rawC);
+                      const gm = GRADE_META[c.grade];
+                      return `
+                        <span class="${gm.badgeCss} px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                          <span>${gm.icon}</span>
+                          <span>${c.word}</span>
+                        </span>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-800">
+                  <button data-focusable onclick="openDeckInspector('${deck.id}')" class="btn-game btn-cyan flex-1 py-2.5 rounded-xl font-display font-bold text-xs">
+                    ✏️ Edit &amp; Grade Cards
+                  </button>
+                  <button data-focusable onclick="openCustomDeckModal('${deck.title.replace(/'/g, "\\'")}')" class="btn-game btn-surface px-3.5 py-2.5 rounded-xl font-display font-bold text-xs">
+                    + Card
+                  </button>
+                  ${course.decks.length > 1 ? `
+                    <button data-focusable onclick="confirmDeleteDeck('${deck.id}')" class="btn-game btn-rose px-3 py-2.5 rounded-xl font-display font-bold text-xs" title="Delete Deck">
+                      🗑️
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Community Decks -->
+          <div>
+            <h3 class="font-display font-bold text-lg text-amber-300 mb-3">Community Made Decks</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${communityList.map(cd => {
+                const installed = course.decks.some(d => d.title === cd.title);
+                return `
+                  <div class="bg-hikari-surface border-2 border-slate-700/80 rounded-3xl p-5 flex items-center justify-between gap-4">
+                    <div>
+                      <div class="flex items-center gap-2 mb-1">
+                        <span class="bg-amber-400 text-slate-950 font-display font-bold text-[10px] px-2 py-0.5 rounded-md">${cd.badge}</span>
+                        <span class="text-xs text-slate-400">by @${cd.author}</span>
+                      </div>
+                      <div class="font-display font-bold text-lg text-white">${cd.title}</div>
+                      <div class="text-xs text-slate-300 mt-1">${cd.cards.length} cards</div>
+                    </div>
+                    <button data-focusable onclick="downloadCommunityDeck('${cd.id}')" ${installed ? 'disabled' : ''}
+                      class="btn-game ${installed ? 'btn-surface opacity-60' : 'btn-emerald'} px-4 py-3 rounded-2xl font-display font-bold text-xs shrink-0">
+                      ${installed ? '✓ Installed' : '⬇️ Download'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.openDeckInspector = function(deckId) {
+      state.inspectedDeckId = deckId;
+      const course = state.courses[state.activeLang];
+      const deck = course.decks.find(d => d.id === deckId);
+      if (!deck) return;
+
+      document.getElementById('inspector-deck-title').value = deck.title;
+      document.getElementById('inspector-add-card-btn').onclick = () => {
+        closeModal('deck-inspector-modal');
+        openCustomDeckModal(deck.title);
+      };
+
+      const grid = document.getElementById('inspector-cards-grid');
+      grid.innerHTML = deck.cards.map(rawC => {
+        const c = normalizeCard(rawC);
+        const gm = GRADE_META[c.grade];
+        return `
+          <div class="${gm.css} rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-display font-bold text-xl text-white">${c.word} <span class="text-xs text-sky-200">${c.reading || ''}</span></div>
+                <div class="text-sm text-amber-100 font-semibold">${c.translation}</div>
+              </div>
+              <span class="${gm.badgeCss} text-[10px] font-display font-bold px-2 py-0.5 rounded-full">${gm.icon} ${gm.label}</span>
+            </div>
+
+            <!-- Quick Manual Grade Selector -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/15">
+              <select onchange="manualSetCardGrade('${deck.id}', '${c.id}', this.value)"
+                class="bg-black/50 border border-white/25 rounded-lg px-2 py-1 text-xs text-white font-bold">
+                <option value="cardboard" ${c.grade === 'cardboard' ? 'selected' : ''}>📦 Cardboard (New)</option>
+                <option value="bronze" ${c.grade === 'bronze' ? 'selected' : ''}>🥉 Bronze (Seen)</option>
+                <option value="metallic" ${c.grade === 'metallic' ? 'selected' : ''}>🥈 Metallic (Known)</option>
+                <option value="holographic" ${c.grade === 'holographic' ? 'selected' : ''}>🌈 Holographic (Mastered)</option>
+              </select>
+              <div class="flex gap-1.5">
+                <button onclick="openEditCardModal('${deck.id}', '${c.id}')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white">Edit</button>
+                <button onclick="confirmDeleteCard('${deck.id}', '${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-xs font-bold text-white">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal('deck-inspector-modal');
+    };
+
+    window.saveDeckTitleEdit = function() {
+      const course = state.courses[state.activeLang];
+      const deck = course.decks.find(d => d.id === state.inspectedDeckId);
+      const newTitle = document.getElementById('inspector-deck-title').value.trim();
+      if (deck && newTitle) {
+        deck.title = newTitle;
+        syncToCloud();
+        renderCurrentView();
+        showToast("Deck renamed!", "success");
+      }
+    };
+
+    window.manualSetCardGrade = function(deckId, cardId, newGrade) {
+      const course = state.courses[state.activeLang];
+      const deck = course.decks.find(d => d.id === deckId);
+      const card = deck?.cards.find(c => c.id === cardId);
+      if (!card) return;
+      card.grade = newGrade;
+      card.correctCount = GRADE_META[newGrade].minPts;
+      syncToCloud();
+      openDeckInspector(deckId);
+      renderCurrentView();
+      triggerEvolutionAnimation(card, newGrade);
+    };
+
+    window.confirmDeleteCard = function(deckId, cardId) {
+      openConfirmModal("Delete Flashcard?", "Are you sure you want to permanently remove this card from your deck?", () => {
+        const course = state.courses[state.activeLang];
+        const deck = course.decks.find(d => d.id === deckId);
+        if (deck) {
+          deck.cards = deck.cards.filter(c => c.id !== cardId);
+          syncToCloud();
+          openDeckInspector(deckId);
+          renderCurrentView();
+          showToast("Card deleted.", "info");
+        }
+      });
+    };
+
+    window.confirmDeleteDeck = function(deckId) {
+      const course = state.courses[state.activeLang];
+      const deck = course.decks.find(d => d.id === deckId);
+      if (!deck) return;
+      openConfirmModal(`Delete "${deck.title}"?`, `This will delete all ${deck.cards.length} cards inside this deck.`, () => {
+        course.decks = course.decks.filter(d => d.id !== deckId);
+        syncToCloud();
+        renderCurrentView();
+        showToast("Deck deleted.", "info");
+      });
+    };
+
+    window.openCustomDeckModal = function(prefillDeck = '') {
+      document.getElementById('card-modal-title').textContent = "Create New Card";
+      document.getElementById('edit-card-id').value = '';
+      document.getElementById('edit-card-deck-id').value = '';
+      document.getElementById('card-word').value = '';
+      document.getElementById('card-translation').value = '';
+      document.getElementById('card-reading').value = '';
+      document.getElementById('card-image-url').value = '';
+      document.getElementById('card-notes').value = '';
+      document.getElementById('card-manual-grade').value = 'cardboard';
+
+      const datalist = document.getElementById('existing-decks-list');
+      const course = state.courses[state.activeLang];
+      datalist.innerHTML = course.decks.map(d => `<option value="${d.title}">`).join('');
+      if (prefillDeck) document.getElementById('card-deck-name').value = prefillDeck;
+      openModal('custom-deck-modal');
+    };
+
+    window.openEditCardModal = function(deckId, cardId) {
+      const course = state.courses[state.activeLang];
+      const deck = course.decks.find(d => d.id === deckId);
+      const card = deck?.cards.find(c => c.id === cardId);
+      if (!card) return;
+
+      closeModal('deck-inspector-modal');
+      document.getElementById('card-modal-title').textContent = "Edit Card";
+      document.getElementById('edit-card-id').value = card.id;
+      document.getElementById('edit-card-deck-id').value = deck.id;
+      document.getElementById('card-deck-name').value = deck.title;
+      document.getElementById('card-word').value = card.word;
+      document.getElementById('card-translation').value = card.translation;
+      document.getElementById('card-reading').value = card.reading || '';
+      document.getElementById('card-image-url').value = card.image || '';
+      document.getElementById('card-notes').value = card.notes || '';
+      document.getElementById('card-manual-grade').value = card.grade || 'cardboard';
+      openModal('custom-deck-modal');
+    };
+
+    window.saveCustomCard = function(e) {
+      e.preventDefault();
+      const editCardId = document.getElementById('edit-card-id').value;
+      const editDeckId = document.getElementById('edit-card-deck-id').value;
+      const deckName = document.getElementById('card-deck-name').value.trim();
+      const word = document.getElementById('card-word').value.trim();
+      const translation = document.getElementById('card-translation').value.trim();
+      const reading = document.getElementById('card-reading').value.trim();
+      const manualGrade = document.getElementById('card-manual-grade').value;
+      const imageUrl = document.getElementById('card-image-url').value.trim();
+      const notes = document.getElementById('card-notes').value.trim();
+      const fileInput = document.getElementById('card-image-file');
+
+      const finalize = (finalImg) => {
+        const course = state.courses[state.activeLang];
+        if (editCardId && editDeckId) {
+          const deck = course.decks.find(d => d.id === editDeckId);
+          const card = deck?.cards.find(c => c.id === editCardId);
+          if (card) {
+            card.word = word;
+            card.translation = translation;
+            card.reading = reading;
+            card.grade = manualGrade;
+            card.correctCount = Math.max(card.correctCount || 0, GRADE_META[manualGrade].minPts);
+            if (finalImg) card.image = finalImg;
+            card.notes = notes;
+          }
+          closeModal('custom-deck-modal');
+          syncToCloud();
+          renderCurrentView();
+          showToast("Card updated!", "success");
+        } else {
+          let deck = course.decks.find(d => d.title.toLowerCase() === deckName.toLowerCase());
+          if (!deck) {
+            deck = { id: `deck-${Date.now()}`, title: deckName, cards: [] };
+            course.decks.push(deck);
+          }
+          deck.cards.push({
+            id: `card-${Date.now()}`,
+            word,
+            reading,
+            translation,
+            image: finalImg,
+            notes,
+            grade: manualGrade,
+            correctCount: GRADE_META[manualGrade].minPts
+          });
+          checkAndFulfillWantedCard(word);
+          closeModal('custom-deck-modal');
+          rewardPlayer(5, 10, "Card Added!");
+          renderCurrentView();
+        }
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (ev) => finalize(ev.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        finalize(imageUrl);
+      }
+    };
+
+    window.downloadCommunityDeck = function(deckId) {
+      const list = COMMUNITY_DECKS[state.activeLang] || [];
+      const found = list.find(d => d.id === deckId);
+      if (!found) return;
+      const course = state.courses[state.activeLang];
+      course.decks.push({
+        id: `installed-${Date.now()}`,
+        title: found.title,
+        cards: found.cards.map((c, idx) => normalizeCard({ ...c, id: `${deckId}-${idx}`, correctCount: 0, grade: 'cardboard' }))
+      });
+      sfx.coin();
+      syncToCloud();
+      renderCurrentView();
+      showToast(`⬇️ Downloaded "${found.title}"!`, "success");
+    };
+
+    // ==================== VIEW 3: ARCADE & RPG HUB (LE CARD STORE, DUNGEON CRAWLER, SHIRITORI, METEORIZE) ====================
+    function renderMinigamesView() {
+      if (state.activeGame === 'cardstore') return renderLeCardStoreGame();
+      if (state.activeGame === 'dungeon') return renderDungeonCrawlerGame();
+      if (state.activeGame === 'shiritori') return renderShiritoriGame();
+      if (state.activeGame === 'meteorize') return renderMeteorizeScreen();
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">🎮 Hikari Game Arcade &amp; RPGs</h2>
+              <p class="text-slate-400 text-sm">Every game starts with 5 fresh <span class="text-rose-400 font-bold">Run Souls ❤️</span> (Hollow Knight style) and levels up your deck cards!</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 1. LE CARD STORE (Papers Please Style) -->
+            <div class="bg-gradient-to-br from-amber-950/80 via-hikari-card to-slate-900 border-2 border-amber-400 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-xl relative">
+              <span class="absolute top-4 right-4 bg-amber-400 text-slate-950 font-display font-bold text-[10px] px-2.5 py-1 rounded-full">WIP • PLAYABLE DEMO</span>
+              <div>
+                <div class="text-4xl mb-3">🏪</div>
+                <h3 class="font-display font-bold text-2xl text-white">Le Card Store <span class="text-xs text-amber-300 font-normal">(name WIP)</span></h3>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1.5 leading-relaxed">
+                  <em>Papers, Please</em> meets TCG shopkeeping! Verify customer card meanings, sell high-graded cards for huge Rays, pin missing cards to your <strong>Global Wanted Board</strong>, and hang custom posters to boost Store Rep (<strong>Rep: ${state.cardStore.rep}</strong>).
+                </p>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                <button data-focusable onclick="startLeCardStore()" class="btn-game btn-gold col-span-3 sm:col-span-1 py-3 rounded-xl font-display font-bold text-xs">
+                  ▶ Checkout Demo
+                </button>
+                <button disabled class="bg-slate-800/80 border border-slate-700 text-slate-400 py-3 rounded-xl font-display font-bold text-[11px] cursor-not-allowed">
+                  📖 Story (Soon)
+                </button>
+                <button disabled class="bg-slate-800/80 border border-slate-700 text-slate-400 py-3 rounded-xl font-display font-bold text-[11px] cursor-not-allowed">
+                  ♾️ Endless (Soon)
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. RUNE & RELIC DUNGEON CRAWLER -->
+            <div class="bg-gradient-to-br from-rose-950/70 via-hikari-card to-indigo-950 border-2 border-rose-400 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-xl relative">
+              <span class="absolute top-4 right-4 bg-rose-500 text-white font-display font-bold text-[10px] px-2.5 py-1 rounded-full">TURN-BASED RPG</span>
+              <div>
+                <div class="text-4xl mb-3">⚔️</div>
+                <h3 class="font-display font-bold text-2xl text-white">Rune &amp; Relic Dungeon</h3>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1.5 leading-relaxed">
+                  Crawl dungeon floors using your deck! <strong>Cardboard</strong> cards pierce shields &amp; land <em>Inspired Strikes</em>, while <strong>Holographic</strong> cards unleash huge Finishers with cooldowns. Defend against enemy attacks before the timer hits zero!
+                </p>
+              </div>
+              <button data-focusable onclick="startDungeonCrawler()" class="btn-game btn-rose w-full py-3.5 rounded-2xl font-display font-bold text-sm">
+                ⚔️ Enter Dungeon
+              </button>
+            </div>
+
+            <!-- 3. SHIRITORI WORD CHAIN -->
+            <div class="bg-gradient-to-br from-emerald-950/70 via-hikari-card to-teal-950 border-2 border-emerald-400 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-xl relative">
+              <span class="absolute top-4 right-4 bg-emerald-400 text-slate-950 font-display font-bold text-[10px] px-2.5 py-1 rounded-full">WORD CHAIN</span>
+              <div>
+                <div class="text-4xl mb-3">🔗</div>
+                <h3 class="font-display font-bold text-2xl text-white">Shiritori / Orðakeðja</h3>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1.5 leading-relaxed">
+                  Chain words from the final letter! Features a built-in Nordic character bar (<code class="text-emerald-300">þ ð æ ö á é í ó ú ý</code>), shortcut typing (<code class="text-amber-300">th→þ</code>), dead-end letter recovery, and <strong>Deck-Synergy XP bonuses</strong>!
+                </p>
+              </div>
+              <button data-focusable onclick="startShiritoriGame()" class="btn-game btn-emerald w-full py-3.5 rounded-2xl font-display font-bold text-sm">
+                🔗 Start Word Chain
+              </button>
+            </div>
+
+            <!-- 4. METEORIZE ARCADE -->
+            <div class="bg-gradient-to-br from-sky-950/70 via-hikari-card to-indigo-950 border-2 border-sky-400 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-xl relative">
+              <span class="absolute top-4 right-4 bg-sky-400 text-slate-950 font-display font-bold text-[10px] px-2.5 py-1 rounded-full">CLASSIC ARCADE</span>
+              <div>
+                <div class="text-4xl mb-3">☄️</div>
+                <h3 class="font-display font-bold text-2xl text-white">Meteorize Blaster</h3>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1.5 leading-relaxed">
+                  Blast falling vocabulary meteors out of the sky before they breach your 5 Run Souls!
+                </p>
+              </div>
+              <button data-focusable onclick="startMeteorizeGame()" class="btn-game btn-cyan w-full py-3.5 rounded-2xl font-display font-bold text-sm">
+                ☄️ Launch Meteorize
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== MINIGAME A: LE CARD STORE (Papers, Please Style) ====================
+    let storeSession = null;
+
+    window.startLeCardStore = function() {
+      sfx.coin();
+      state.activeGame = 'cardstore';
+      storeSession = {
+        runSouls: 5,
+        shiftEarnings: 0,
+        lookupUsedOnCurrent: false,
+        lookupOpen: false,
+        posterModalOpen: false,
+        customer: null
+      };
+      spawnNextStoreCustomer();
+      renderCurrentView();
+    };
+
+    function spawnNextStoreCustomer() {
+      const deckCards = getAllDeckCards();
+      const lexicon = getActiveLexicon();
+      const unfulfilledWanted = state.wantedBoard.filter(w => !w.fulfilled);
+
+      // Posters boost chance of walk-in sellers bringing new Cardboard cards
+      const posterSellerBonus = Math.min(0.35, state.cardStore.posters.length * 0.08);
+      const isSeller = Math.random() < (0.35 + posterSellerBonus);
+
+      const names = ["Astrid", "Björn", "Kenji", "Freya", "Mateo", "Sigrid", "Leif", "Hana", "Torvald"];
+      const customerName = names[Math.floor(Math.random() * names.length)];
+
+      storeSession.lookupUsedOnCurrent = false;
+      storeSession.lookupOpen = false;
+
+      if (isSeller) {
+        // Walk-in Seller offers a new Cardboard card! Prioritize Wanted Board items if present!
+        let offerItem = null;
+        if (unfulfilledWanted.length > 0 && Math.random() < 0.65) {
+          const w = unfulfilledWanted[Math.floor(Math.random() * unfulfilledWanted.length)];
+          offerItem = { word: w.word, reading: w.reading, translation: w.translation, isWanted: true };
+        } else {
+          const candidates = lexicon.filter(e => !deckCards.some(dc => dc.word.toLowerCase() === e.word.toLowerCase()));
+          const pick = (candidates.length > 0 ? candidates : lexicon)[Math.floor(Math.random() * (candidates.length || lexicon.length))];
+          offerItem = { word: pick.word, reading: pick.reading, translation: pick.meanings[0], isWanted: false };
+        }
+        const askPrice = Math.max(25, 65 - Math.floor(state.cardStore.rep * 0.2));
+        storeSession.customer = {
+          type: 'seller',
+          name: customerName,
+          avatar: ['🧙‍♂️', '🧝‍♀️', '🧑‍🚀', '🥷', '🧑‍🎨', '👸'][Math.floor(Math.random() * 6)],
+          card: offerItem,
+          price: askPrice
+        };
+      } else {
+        // Walk-in Buyer wants a card! 70% chance from player's deck, 30% chance a card player DOESN'T own (to test Wanted Board!)
+        const wantsUnowned = unfulfilledWanted.length < 4 && lexicon.length > 0 && Math.random() < 0.32;
+        if (wantsUnowned) {
+          const unownedPool = lexicon.filter(e => !deckCards.some(dc => dc.word.toLowerCase() === e.word.toLowerCase()));
+          if (unownedPool.length > 0) {
+            const pick = unownedPool[Math.floor(Math.random() * unownedPool.length)];
+            storeSession.customer = {
+              type: 'buyer_missing',
+              name: customerName,
+              avatar: ['🕵️', '🧑‍💼', '🧙‍♀️', '🤠', '🧑‍🎓'][Math.floor(Math.random() * 5)],
+              wantedCard: { word: pick.word, reading: pick.reading, translation: pick.meanings[0] }
+            };
+            return;
+          }
+        }
+
+        // Standard Buyer inspecting a card from player's deck — player must verify its meaning!
+        const targetCard = deckCards[Math.floor(Math.random() * deckCards.length)];
+        const distractors = lexicon
+          .map(e => e.meanings[0])
+          .filter(m => m.toLowerCase() !== targetCard.translation.toLowerCase());
+        const shuffledDistractors = [...new Set(distractors)].sort(() => Math.random() - 0.5).slice(0, 3);
+        while (shuffledDistractors.length < 3) {
+          shuffledDistractors.push(["Shadow", "Thunder", "Forest", "Ocean", "Blade"][shuffledDistractors.length]);
+        }
+        const options = [targetCard.translation, ...shuffledDistractors].sort(() => Math.random() - 0.5);
+
+        storeSession.customer = {
+          type: 'buyer',
+          name: customerName,
+          avatar: ['🧑‍💼', '🧝‍♂️', '👩‍🔬', '🧑‍🎤', '🧔'][Math.floor(Math.random() * 5)],
+          card: targetCard,
+          options
+        };
+      }
+    }
+
+    function renderLeCardStoreGame() {
+      const c = storeSession.customer;
+      const posters = state.cardStore.posters;
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-hikari-card border border-slate-800 p-4 rounded-2xl">
+            <button data-focusable onclick="cleanupActiveMinigames(); renderCurrentView();" class="btn-game btn-surface px-3.5 py-2 rounded-xl font-display font-bold text-xs">
+              ← Close Shop
+            </button>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="bg-rose-500/15 border border-rose-500/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-rose-300">
+                Patience: ${'❤️'.repeat(storeSession.runSouls)}
+              </span>
+              <span class="bg-emerald-500/15 border border-emerald-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-emerald-300">
+                🏪 Store Rep: ${state.cardStore.rep}
+              </span>
+              <span class="bg-amber-500/15 border border-amber-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-amber-300">
+                Shift Sales: +${storeSession.shiftEarnings} ☀️
+              </span>
+              <button data-focusable onclick="toggleStorePosterPanel()" class="btn-game btn-purple px-3 py-1.5 rounded-xl font-display font-bold text-xs">
+                🖼️ Shop Posters (${posters.length})
+              </button>
+            </div>
+          </div>
+
+          <!-- Poster Customization Drawer -->
+          ${storeSession.posterModalOpen ? `
+            <div class="bg-indigo-950/90 border-2 border-purple-400 rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display font-bold text-lg text-white">🖼️ Shop Wall Posters (+Rep &amp; More Walk-In Sellers!)</h3>
+                  <p class="text-xs text-slate-300">Paste any custom image URL or search/pick a themed poster (Cost: 75 Rays ☀️).</p>
+                </div>
+                <button onclick="toggleStorePosterPanel()" class="text-slate-300 hover:text-white font-bold">✕</button>
+              </div>
+              <form onsubmit="buyCustomStorePoster(event)" class="flex flex-col sm:flex-row gap-2">
+                <input id="poster-title-input" required placeholder="Poster Title (e.g., Dragon Lore)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <input id="poster-url-input" placeholder="Image URL or Search Keyword (e.g., Viking Dragon)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <button type="submit" class="btn-game btn-gold px-4 py-2 rounded-xl font-display font-bold text-xs shrink-0">Hang Poster (75 ☀️)</button>
+              </form>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${posters.map(p => `
+                  <div class="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
+                    <img src="${p.url}" onerror="this.src='https://placehold.co/320x180/1e1b4b/fbbf24?text=${encodeURIComponent(p.title)}'" class="w-full h-20 object-cover">
+                    <div class="p-2 text-[11px] font-bold text-amber-200 truncate">${p.title}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Main Counter + Side Word Lookup Tome -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Checkout Counter (2 Cols) -->
+            <div class="lg:col-span-2 bg-gradient-to-b from-[#1f1712] to-hikari-card border-2 border-amber-500/50 rounded-3xl p-6 space-y-5 shadow-2xl relative overflow-hidden">
+              <!-- Hung Posters Strip on Shop Back Wall -->
+              <div class="flex gap-2 overflow-x-auto pb-2 border-b border-amber-500/20">
+                ${posters.map(p => `
+                  <div class="shrink-0 w-28 h-14 rounded-lg border-2 border-amber-600/70 overflow-hidden shadow relative" title="${p.title}">
+                    <img src="${p.url}" onerror="this.src='https://placehold.co/240x120/271c15/fbbf24?text=${encodeURIComponent(p.title)}'" class="w-full h-full object-cover">
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Customer Dialogue -->
+              <div class="flex items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-4">
+                <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-4xl shrink-0">
+                  ${c.avatar}
+                </div>
+                <div>
+                  <div class="font-display font-bold text-base text-amber-300">${c.name} <span class="text-xs uppercase bg-white/10 px-2 py-0.5 rounded text-slate-200 ml-1">${c.type === 'seller' ? 'Walk-In Seller' : 'Customer'}</span></div>
+                  <p class="text-sm text-slate-200 mt-1">
+                    ${c.type === 'seller'
+                      ? `"I found this rare Cardboard card <strong>${c.card.word}</strong>! Want to buy it for your shop for <strong>${c.price} Rays ☀️</strong>?"`
+                      : c.type === 'buyer_missing'
+                        ? `"Do you have the card <strong>${c.wantedCard.word}</strong> (${c.wantedCard.translation}) in stock?"`
+                        : `"I'd like to buy this <strong>${GRADE_META[c.card.grade].label}</strong> card! Can you verify what <strong>${c.card.word}</strong> means?"`
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <!-- Counter Action Area -->
+              ${c.type === 'buyer' ? (() => {
+                const gm = GRADE_META[c.card.grade];
+                const basePrice = Math.round(30 * gm.sellMult);
+                return `
+                  <div class="flex flex-col sm:flex-row items-center gap-6">
+                    <div class="${gm.css} rounded-2xl p-6 w-48 text-center shrink-0">
+                      <span class="${gm.badgeCss} text-[10px] font-display font-bold px-2 py-0.5 rounded-full">${gm.icon} ${gm.label}</span>
+                      <div class="font-display font-bold text-4xl text-white my-3">${c.card.word}</div>
+                      <div class="text-xs text-sky-200">${c.card.reading || ''}</div>
+                      <div class="text-[11px] text-amber-300 font-bold mt-2">Value: ${basePrice} ☀️</div>
+                    </div>
+
+                    <div class="flex-1 w-full space-y-2.5">
+                      <div class="text-xs font-bold text-slate-400 uppercase">
+                        Select Official Meaning ${storeSession.lookupUsedOnCurrent ? '<span class="text-amber-400">(Lookup Used: -40% Payout)</span>' : '<span class="text-emerald-400">(Unaided Bonus Active!)</span>'}
+                      </div>
+                      <div class="grid grid-cols-1 gap-2">
+                        ${c.options.map(opt => `
+                          <button data-focusable onclick="verifyStoreSale('${opt.replace(/'/g, "\\'")}')"
+                            class="btn-game btn-surface hover:border-amber-400 text-left px-4 py-3 rounded-xl font-display font-bold text-sm">
+                            📜 ${opt}
+                          </button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })() : c.type === 'seller' ? `
+                <div class="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div class="flex items-center gap-4">
+                    <div class="grade-cardboard rounded-xl p-4 text-center">
+                      <div class="font-display font-bold text-3xl text-white">${c.card.word}</div>
+                      <div class="text-[11px] text-amber-200">${c.card.reading || ''}</div>
+                    </div>
+                    <div>
+                      ${c.card.isWanted ? `<span class="bg-indigo-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">📌 ON YOUR WANTED BOARD!</span>` : ''}
+                      <div class="font-display font-bold text-lg text-white mt-1">Meaning: ${c.card.translation}</div>
+                      <div class="text-xs text-slate-400">Adds new Cardboard card directly to your active deck!</div>
+                    </div>
+                  </div>
+                  <div class="flex gap-2 w-full sm:w-auto">
+                    <button data-focusable onclick="buyCardFromSeller()" class="btn-game btn-emerald flex-1 sm:flex-initial px-5 py-3 rounded-xl font-display font-bold text-xs">
+                      Buy Card (-${c.price} ☀️)
+                    </button>
+                    <button data-focusable onclick="skipStoreCustomer()" class="btn-game btn-surface px-4 py-3 rounded-xl font-display font-bold text-xs">
+                      Pass
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <div class="bg-indigo-950/50 border border-indigo-400/50 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div>
+                    <div class="font-display font-bold text-base text-rose-300">Out of Stock: "${c.wantedCard.word}" (${c.wantedCard.translation})</div>
+                    <p class="text-xs text-slate-300 mt-1">Pin it to your Global Wanted Board so future sellers &amp; Shop Chests drop it!</p>
+                  </div>
+                  <div class="flex gap-2 shrink-0">
+                    <button data-focusable onclick="pinMissingFromStore()" class="btn-game btn-gold px-4 py-3 rounded-xl font-display font-bold text-xs">
+                      📌 Pin to Wanted Board
+                    </button>
+                    <button data-focusable onclick="skipStoreCustomer()" class="btn-game btn-surface px-4 py-3 rounded-xl font-display font-bold text-xs">
+                      Next
+                    </button>
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <!-- Side Panel: Word Lookup Tome (Using it lowers payout & rep!) -->
+            <div class="bg-hikari-card border-2 border-slate-700 rounded-3xl p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="font-display font-bold text-lg text-amber-300">📖 Store Reference Tome</h3>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">
+                  Need help verifying a card? Open the Tome to look it up—<strong>but customers pay 40% less and give +0 Rep</strong> if they see you checking the book!
+                </p>
+
+                ${!storeSession.lookupOpen ? `
+                  <button data-focusable onclick="openStoreLookupTome()" class="btn-game btn-surface w-full py-3 rounded-xl font-display font-bold text-xs text-amber-200">
+                    🔍 Open Reference Book (-40% Sale Penalty)
+                  </button>
+                ` : `
+                  <div class="bg-slate-900 border border-amber-400/40 rounded-2xl p-3 space-y-2 max-h-64 overflow-y-auto">
+                    ${getActiveLexicon().map(e => `
+                      <div class="border-b border-slate-800 pb-1.5 text-xs flex justify-between gap-2">
+                        <span class="font-bold text-white">${e.word} <span class="text-sky-400">${e.reading || ''}</span></span>
+                        <span class="text-amber-200">${e.meanings.join(', ')}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+
+              <button data-focusable onclick="openWantedModal()" class="btn-game btn-cyan w-full py-2.5 rounded-xl font-display font-bold text-xs">
+                📌 View Global Wanted Board (${state.wantedBoard.filter(w => !w.fulfilled).length})
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.openStoreLookupTome = function() {
+      storeSession.lookupOpen = true;
+      storeSession.lookupUsedOnCurrent = true;
+      sfx.click();
+      renderCurrentView();
+    };
+
+    window.verifyStoreSale = function(selectedMeaning) {
+      const c = storeSession.customer;
+      if (!c || c.type !== 'buyer') return;
+
+      const isRight = selectedMeaning.toLowerCase().trim() === c.card.translation.toLowerCase().trim();
+      if (isRight) {
+        const gm = GRADE_META[c.card.grade];
+        const basePrice = Math.round(30 * gm.sellMult);
+        const finalPrice = storeSession.lookupUsedOnCurrent ? Math.round(basePrice * 0.6) : basePrice;
+        const repGain = storeSession.lookupUsedOnCurrent ? 0 : 4;
+
+        state.cardStore.rep += repGain;
+        state.cardStore.customersServed += 1;
+        storeSession.shiftEarnings += finalPrice;
+        recordCardAttempt(c.card.id, true, 1);
+        rewardPlayer(finalPrice, 15, storeSession.lookupUsedOnCurrent ? `Sold (Lookup Used):` : `Verified Sale (+${repGain} Rep):`);
+      } else {
+        state.cardStore.rep = Math.max(0, state.cardStore.rep - 6);
+        storeSession.runSouls -= 1;
+        recordCardAttempt(c.card.id, false);
+        sfx.damage();
+        showToast(`❌ Wrong verification! Lost -6 Store Rep & -1 Patience Soul.`, "danger");
+        if (storeSession.runSouls <= 0) {
+          showToast("🏪 Store closed for the day! Out of patience masks.", "danger");
+          cleanupActiveMinigames();
+          renderCurrentView();
+          return;
+        }
+      }
+
+      spawnNextStoreCustomer();
+      updateHUD();
+      syncToCloud();
+      renderCurrentView();
+    };
+
+    window.buyCardFromSeller = function() {
+      const c = storeSession.customer;
+      if (!c || c.type !== 'seller') return;
+      if (state.rays < c.price) {
+        showToast("Not enough Rays ☀️ to buy this card!", "danger");
+        return;
+      }
+      state.rays -= c.price;
+      const course = state.courses[state.activeLang];
+      course.decks[0].cards.push(normalizeCard({
+        id: `bought-${Date.now()}`,
+        word: c.card.word,
+        reading: c.card.reading,
+        translation: c.card.translation,
+        notes: "Acquired in Le Card Store",
+        grade: 'cardboard',
+        correctCount: 0
+      }));
+
+      const fulfilled = checkAndFulfillWantedCard(c.card.word);
+      state.cardStore.rep += 2;
+      sfx.coin();
+      showToast(fulfilled ? `🎉 WANTED CARD OBTAINED: "${c.card.word}" crossed off Wanted Board!` : `📦 Bought "${c.card.word}" (Cardboard) for your deck!`, "success");
+      spawnNextStoreCustomer();
+      updateHUD();
+      syncToCloud();
+      renderCurrentView();
+    };
+
+    window.pinMissingFromStore = function() {
+      const c = storeSession.customer;
+      if (!c || c.type !== 'buyer_missing') return;
+      pinToWantedBoard(c.wantedCard.word, c.wantedCard.reading, c.wantedCard.translation, state.activeLang);
+      spawnNextStoreCustomer();
+      renderCurrentView();
+    };
+
+    window.skipStoreCustomer = function() {
+      sfx.click();
+      spawnNextStoreCustomer();
+      renderCurrentView();
+    };
+
+    window.toggleStorePosterPanel = function() {
+      storeSession.posterModalOpen = !storeSession.posterModalOpen;
+      renderCurrentView();
+    };
+
+    window.buyCustomStorePoster = function(e) {
+      e.preventDefault();
+      if (state.rays < 75) {
+        showToast("Need 75 Rays ☀️ to hang a custom poster!", "danger");
+        return;
+      }
+      const title = document.getElementById('poster-title-input').value.trim();
+      let url = document.getElementById('poster-url-input').value.trim();
+      if (!url || !url.startsWith('http')) {
+        // Generate thematic artwork banner from keyword
+        const queryText = url || title;
+        url = `https://placehold.co/360x180/1e1b4b/fbbf24?text=${encodeURIComponent(queryText.toUpperCase())}`;
+      }
+      state.rays -= 75;
+      state.cardStore.rep += 8;
+      state.cardStore.posters.push({ id: `poster-${Date.now()}`, title, url });
+      sfx.coin();
+      updateHUD();
+      syncToCloud();
+      renderCurrentView();
+      showToast(`🖼️ Hung "${title}"! (+8 Store Rep & boosted seller visits!)`, "gold");
+    };
+
+    // ==================== MINIGAME B: TURN-BASED DUNGEON CRAWLER ====================
+    let dungeonSession = null;
+    let dungeonTimerInterval = null;
+
+    window.startDungeonCrawler = function() {
+      const deckCards = getAllDeckCards();
+      if (deckCards.length === 0) {
+        showToast("Add cards to your deck first!", "info");
+        return;
+      }
+      sfx.coin();
+      state.activeGame = 'dungeon';
+      dungeonSession = {
+        floor: 1,
+        runSouls: 5,
+        focusMeter: 0,
+        wardShield: 0,
+        consecutiveTimeouts: 0,
+        inspiredUsedIds: new Set(),
+        holoCooldowns: {}, // cardId -> turns remaining
+        turn: 'player', // 'player' | 'enemy_defend'
+        enemy: createDungeonEnemy(1),
+        hand: [],
+        defendCard: null,
+        defendOptions: [],
+        timeLeft: 10,
+        maxTime: 10,
+        combatLog: "Floor 1: A Shadow Draugr blocks the rune gate! Choose a card to attack."
+      };
+      drawDungeonHand();
+      renderCurrentView();
+    };
+
+    function createDungeonEnemy(floor) {
+      const monsters = [
+        { name: "Frost Draugr", icon: "🧟‍♂️", hp: 55 + floor * 20, shield: 15 + floor * 5 },
+        { name: "Rune Golem", icon: "🗿", hp: 70 + floor * 25, shield: 25 + floor * 8 },
+        { name: "Fenrir Spawn", icon: "🐺", hp: 65 + floor * 22, shield: 10 + floor * 5 },
+        { name: "Jörmungandr Wyrm", icon: "🐉", hp: 90 + floor * 30, shield: 30 + floor * 10 }
+      ];
+      const m = monsters[(floor - 1) % monsters.length];
+      return { ...m, maxHp: m.hp, maxShield: m.shield };
+    }
+
+    function drawDungeonHand() {
+      const allCards = getAllDeckCards();
+      // Weight Cardboard (New) cards 3x higher so players practice new words more often!
+      const weightedPool = [];
+      allCards.forEach(c => {
+        const weight = c.grade === 'cardboard' ? 3 : c.grade === 'bronze' ? 2 : 1;
+        for (let i = 0; i < weight; i++) weightedPool.push(c);
+      });
+
+      const hand = [];
+      const usedIds = new Set();
+      let safety = 0;
+      while (hand.length < Math.min(4, allCards.length) && safety < 50) {
+        safety++;
+        const pick = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+        if (!usedIds.has(pick.id)) {
+          usedIds.add(pick.id);
+          hand.push(pick);
+        }
+      }
+      dungeonSession.hand = hand;
+    }
+
+    function renderDungeonCrawlerGame() {
+      const d = dungeonSession;
+      const e = d.enemy;
+      const hpPct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
+      const shPct = e.maxShield > 0 ? Math.max(0, Math.round((e.shield / e.maxShield) * 100)) : 0;
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-hikari-card border border-slate-800 p-4 rounded-2xl">
+            <button data-focusable onclick="cleanupActiveMinigames(); renderCurrentView();" class="btn-game btn-surface px-3.5 py-2 rounded-xl font-display font-bold text-xs">
+              ← Flee Dungeon
+            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="bg-purple-500/20 border border-purple-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-purple-300">
+                🏰 Floor ${d.floor}
+              </span>
+              <span class="bg-rose-500/15 border border-rose-500/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-rose-300">
+                Souls: ${'❤️'.repeat(d.runSouls)}
+              </span>
+              <span class="bg-sky-500/15 border border-sky-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-sky-300">
+                🛡️ Ward: ${d.wardShield}
+              </span>
+              <span class="bg-amber-500/15 border border-amber-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-amber-300">
+                🔥 Focus: ${d.focusMeter}%
+              </span>
+              <button data-focusable onclick="openSettingsModal()" class="btn-game btn-surface px-2.5 py-1 rounded-xl font-display font-bold text-xs">
+                ♿ Options
+              </button>
+            </div>
+          </div>
+
+          <!-- Enemy Arena Card -->
+          <div class="bg-gradient-to-b from-rose-950/50 to-hikari-card border-2 border-rose-500/40 rounded-3xl p-6 text-center space-y-3 shadow-xl">
+            <div class="text-6xl animate-float">${e.icon}</div>
+            <h3 class="font-display font-bold text-2xl text-white">${e.name}</h3>
+            <div class="max-w-md mx-auto space-y-2">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-rose-300">HP: ${e.hp} / ${e.maxHp}</span>
+                <span class="text-sky-300">🛡️ Shield: ${e.shield}</span>
+              </div>
+              <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden border border-slate-700">
+                <div class="bg-rose-500 h-full transition-all duration-300" style="width: ${hpPct}%"></div>
+              </div>
+              ${e.shield > 0 ? `
+                <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+                  <div class="bg-sky-400 h-full transition-all duration-300" style="width: ${shPct}%"></div>
+                </div>
+              ` : ''}
+            </div>
+            <div class="bg-black/40 border border-white/10 rounded-xl px-4 py-2 text-xs sm:text-sm text-amber-200 max-w-xl mx-auto">
+              ${d.combatLog}
+            </div>
+          </div>
+
+          <!-- Player Attack Hand OR Enemy Defense Prompt -->
+          ${d.turn === 'player' ? `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-sm text-sky-300 uppercase">Your Turn — Select a Deck Card to Strike</span>
+                <span class="text-xs text-slate-400">New Cardboard cards appear more often &amp; pierce shields!</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                ${d.hand.map(card => {
+                  const gm = GRADE_META[card.grade];
+                  const cd = d.holoCooldowns[card.id] || 0;
+                  const isInspired = card.grade === 'cardboard' && !d.inspiredUsedIds.has(card.id);
+                  return `
+                    <button data-focusable onclick="dungeonPlayerAttack('${card.id}')" ${cd > 0 ? 'disabled' : ''}
+                      class="${gm.css} disabled:opacity-45 rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:scale-[1.02]">
+                      <div>
+                        <div class="flex items-center justify-between gap-1 mb-2">
+                          <span class="${gm.badgeCss} text-[10px] font-display font-bold px-2 py-0.5 rounded-full">${gm.icon} ${gm.label}</span>
+                          ${isInspired ? `<span class="bg-amber-400 text-slate-950 text-[9px] font-bold px-1.5 py-0.5 rounded">✨ INSPIRED</span>` : ''}
+                        </div>
+                        <div class="font-display font-bold text-2xl text-white">${card.word}</div>
+                        <div class="text-xs text-sky-200">${card.reading || ''}</div>
+                      </div>
+                      <div class="text-[11px] text-amber-100/90 border-t border-white/15 pt-2">
+                        ${cd > 0 ? `⏳ Cooldown: ${cd} turns` : gm.dungeonRole}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <!-- ENEMY TURN: DEFEND -->
+            <div class="bg-hikari-surface border-2 border-amber-400 rounded-3xl p-6 space-y-4 shadow-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-display font-bold text-lg text-rose-400">🛡️ ENEMY ATTACKING! Translate to Defend:</span>
+                ${state.accessibility.dungeonTimerEnabled ? `
+                  <span id="dungeon-timer-pill" class="bg-rose-500 text-white font-display font-bold text-sm px-3.5 py-1 rounded-xl animate-pulse">
+                    ⏱️ ${d.timeLeft}s
+                  </span>
+                ` : `
+                  <span class="bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-display font-bold text-xs px-3 py-1 rounded-xl">
+                    ♿ Untimed Mode Active
+                  </span>
+                `}
+              </div>
+
+              <div class="text-center py-2">
+                <div class="font-display font-bold text-4xl text-white">${d.defendCard.word}</div>
+                <div class="text-sm text-sky-300">${d.defendCard.reading || ''}</div>
+              </div>
+
+              ${state.accessibility.dungeonInputMode === 'choice' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${d.defendOptions.map(opt => `
+                    <button data-focusable onclick="resolveDungeonDefense('${opt.replace(/'/g, "\\'")}')"
+                      class="btn-game btn-cyan py-3.5 px-4 rounded-2xl font-display font-bold text-sm">
+                      ${opt}
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <form onsubmit="submitTypedDungeonDefense(event)" class="flex gap-3 max-w-lg mx-auto">
+                  <input id="dungeon-type-input" autofocus autocomplete="off" placeholder="Type translation..."
+                    class="flex-1 bg-slate-900 border-2 border-amber-400 rounded-2xl px-4 py-3 text-white font-bold outline-none">
+                  <button type="submit" class="btn-game btn-gold px-6 py-3 rounded-2xl font-display font-bold text-sm">Defend 🛡️</button>
+                </form>
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    window.dungeonPlayerAttack = function(cardId) {
+      const d = dungeonSession;
+      if (!d || d.turn !== 'player') return;
+      const card = d.hand.find(c => c.id === cardId);
+      if (!card) return;
+
+      // Decrement existing Holographic cooldowns
+      Object.keys(d.holoCooldowns).forEach(k => {
+        if (d.holoCooldowns[k] > 0) d.holoCooldowns[k]--;
+      });
+
+      let dmg = 12;
+      let logMsg = "";
+      const focusBonus = 1 + (d.focusMeter / 100);
+
+      if (card.grade === 'cardboard') {
+        // Low base damage, pierces enemy shield, builds Focus, +100% Inspired Strike first time!
+        const isFirst = !d.inspiredUsedIds.has(card.id);
+        d.inspiredUsedIds.add(card.id);
+        dmg = Math.round((isFirst ? 22 : 11) * focusBonus);
+        d.focusMeter = Math.min(100, d.focusMeter + 25);
+        d.enemy.hp = Math.max(0, d.enemy.hp - dmg); // Direct HP pierce!
+        logMsg = `${isFirst ? '✨ INSPIRED STRIKE! ' : ''}Cardboard "${card.word}" pierced shields for ${dmg} direct HP & +25% Focus!`;
+      } else if (card.grade === 'bronze') {
+        dmg = Math.round(18 * focusBonus);
+        applyDamageToEnemy(dmg);
+        if (d.runSouls < 5 && Math.random() < 0.35) d.runSouls++;
+        logMsg = `🥉 Bronze "${card.word}" struck for ${dmg} damage & restored vitality!`;
+      } else if (card.grade === 'metallic') {
+        dmg = Math.round(26 * focusBonus);
+        applyDamageToEnemy(dmg);
+        d.wardShield += 12;
+        logMsg = `🥈 Metallic "${card.word}" cleaved for ${dmg} damage & granted +12 Ward Shield!`;
+      } else if (card.grade === 'holographic') {
+        dmg = Math.round(45 * focusBonus);
+        d.focusMeter = 0; // Consumes Focus for Finisher
+        applyDamageToEnemy(dmg);
+        d.holoCooldowns[card.id] = 3; // 3-turn cooldown so mastered cards can't be spammed
+        logMsg = `🌈 HOLOGRAPHIC FINISHER! "${card.word}" unleashed ${dmg} massive damage! (3-turn cooldown)`;
+      }
+
+      sfx.explode();
+      recordCardAttempt(card.id, true, 1);
+
+      // Check enemy defeated
+      if (d.enemy.hp <= 0) {
+        const rewardRays = 25 + d.floor * 10;
+        rewardPlayer(rewardRays, 25, `🏆 Floor ${d.floor} Cleared!`);
+        d.floor += 1;
+        d.enemy = createDungeonEnemy(d.floor);
+        d.combatLog = `Descended to Floor ${d.floor}! ${d.enemy.name} appears!`;
+        drawDungeonHand();
+        renderCurrentView();
+        return;
+      }
+
+      // Transition to Enemy Attack (Player Defense Phase)
+      d.combatLog = logMsg;
+      startDungeonDefenseTurn();
+    };
+
+    function applyDamageToEnemy(amount) {
+      const e = dungeonSession.enemy;
+      if (e.shield > 0) {
+        const absorbed = Math.min(e.shield, amount);
+        e.shield -= absorbed;
+        e.hp = Math.max(0, e.hp - (amount - absorbed));
+      } else {
+        e.hp = Math.max(0, e.hp - amount);
+      }
+    }
+
+    function startDungeonDefenseTurn() {
+      const d = dungeonSession;
+      const allCards = getAllDeckCards();
+      const lexicon = getActiveLexicon();
+      const target = allCards[Math.floor(Math.random() * allCards.length)];
+
+      // Timer scales slightly by card grade (more time for Cardboard, tighter for Holographic)
+      const baseTime = target.grade === 'cardboard' ? 12 : target.grade === 'holographic' ? 8 : 10;
+      d.maxTime = baseTime;
+      d.timeLeft = baseTime;
+      d.defendCard = target;
+      d.turn = 'enemy_defend';
+
+      const distractors = lexicon.map(e => e.meanings[0]).filter(m => m.toLowerCase() !== target.translation.toLowerCase());
+      const picks = [...new Set(distractors)].sort(() => Math.random() - 0.5).slice(0, 3);
+      while (picks.length < 3) picks.push(["Storm", "Iron", "Frost", "Flame"][picks.length]);
+      d.defendOptions = [target.translation, ...picks].sort(() => Math.random() - 0.5);
+
+      renderCurrentView();
+
+      if (dungeonTimerInterval) clearInterval(dungeonTimerInterval);
+      if (state.accessibility.dungeonTimerEnabled) {
+        dungeonTimerInterval = setInterval(() => {
+          if (!dungeonSession || dungeonSession.turn !== 'enemy_defend') {
+            clearInterval(dungeonTimerInterval);
+            return;
+          }
+          dungeonSession.timeLeft -= 1;
+          const pill = document.getElementById('dungeon-timer-pill');
+          if (pill) pill.textContent = `⏱️ ${dungeonSession.timeLeft}s`;
+
+          if (dungeonSession.timeLeft <= 0) {
+            clearInterval(dungeonTimerInterval);
+            handleDungeonDefenseFailure(true);
+          }
+        }, 1000);
+      }
+    }
+
+    window.submitTypedDungeonDefense = function(e) {
+      e.preventDefault();
+      const val = document.getElementById('dungeon-type-input')?.value || '';
+      resolveDungeonDefense(val);
+    };
+
+    window.resolveDungeonDefense = function(answer) {
+      if (dungeonTimerInterval) clearInterval(dungeonTimerInterval);
+      const d = dungeonSession;
+      if (!d || d.turn !== 'enemy_defend') return;
+
+      const isCorrect = answer.toLowerCase().trim() === d.defendCard.translation.toLowerCase().trim();
+      if (isCorrect) {
+        d.consecutiveTimeouts = 0;
+        sfx.coin();
+        recordCardAttempt(d.defendCard.id, true, 1);
+        d.combatLog = `🛡️ PARRIED! You translated "${d.defendCard.word}" and blocked all damage!`;
+        d.turn = 'player';
+        drawDungeonHand();
+        renderCurrentView();
+      } else {
+        d.consecutiveTimeouts = 0;
+        handleDungeonDefenseFailure(false);
+      }
+    };
+
+    function handleDungeonDefenseFailure(wasTimeout) {
+      const d = dungeonSession;
+      recordCardAttempt(d.defendCard.id, false);
+      sfx.damage();
+
+      if (wasTimeout) {
+        d.consecutiveTimeouts += 1;
+        // 3 consecutive timeouts triggers friendly slide-in accessibility notification!
+        if (d.consecutiveTimeouts >= 3 && state.accessibility.dungeonTimerEnabled) {
+          showToast(
+            `♿ Tip: If you're slow, you can turn off the timer in Accessibility Settings!`,
+            'info',
+            `<button onclick="toggleDungeonTimer(true)" class="btn-game btn-emerald px-3 py-1.5 rounded-lg text-xs font-bold">Turn Off Timer Now</button>`
+          );
+          d.consecutiveTimeouts = 0;
+        }
+      }
+
+      if (d.wardShield > 0) {
+        d.wardShield = Math.max(0, d.wardShield - 15);
+        d.combatLog = `${wasTimeout ? '⏱️ Time ran out!' : '❌ Wrong!'} Your Ward Shield absorbed the blow!`;
+      } else {
+        d.runSouls -= 1;
+        d.combatLog = `${wasTimeout ? '⏱️ Time ran out!' : '❌ Wrong!'} Took -1 Soul damage! (${d.defendCard.word} = ${d.defendCard.translation})`;
+      }
+
+      if (d.runSouls <= 0) {
+        showToast("💀 Defeated in the Dungeon! Your 5 Souls reset next run.", "danger");
+        cleanupActiveMinigames();
+        renderCurrentView();
+        return;
+      }
+
+      d.turn = 'player';
+      drawDungeonHand();
+      renderCurrentView();
+    }
+
+    // ==================== MINIGAME C: SHIRITORI WORD-CHAIN (Icelandic/Norse Special Bar + Deck Synergy) ====================
+    let shiritoriSession = null;
+
+    window.startShiritoriGame = function() {
+      sfx.coin();
+      state.activeGame = 'shiritori';
+      const lexicon = getActiveLexicon();
+      const startEntry = lexicon[0] || { word: 'ljós', reading: 'lyohs', meanings: ['light'] };
+      const initialWord = state.activeLang === 'ef' ? 'fehu' : startEntry.word.toLowerCase();
+
+      shiritoriSession = {
+        chain: [initialWord],
+        score: 0,
+        combo: 1,
+        rerollsLeft: 2,
+        synergyHighlights: [],
+        deadEndFallback: false
+      };
+      renderCurrentView();
+    };
+
+    function getRequiredShiritoriLetter(word) {
+      const clean = word.toLowerCase().trim();
+      const lastChar = clean.slice(-1);
+      // Dead-end characters in Icelandic/Old Norse that rarely start words
+      const deadEnds = ['ð', 'ý', 'æ', 'x', 'z', 'q'];
+      if (deadEnds.includes(lastChar) && clean.length >= 2) {
+        return { letter: clean.slice(-2, -1), usedFallback: true, deadChar: lastChar };
+      }
+      return { letter: lastChar, usedFallback: false, deadChar: null };
+    }
+
+    function renderShiritoriGame() {
+      const s = shiritoriSession;
+      const lastWord = s.chain[s.chain.length - 1];
+      const req = getRequiredShiritoriLetter(lastWord);
+      const specialChars = ['þ', 'ð', 'æ', 'ö', 'á', 'é', 'í', 'ó', 'ú', 'ý'];
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-hikari-card border border-slate-800 p-4 rounded-2xl">
+            <button data-focusable onclick="cleanupActiveMinigames(); renderCurrentView();" class="btn-game btn-surface px-3.5 py-2 rounded-xl font-display font-bold text-xs">
+              ← Exit Shiritori
+            </button>
+            <div class="flex items-center gap-3">
+              <span class="bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-emerald-300">
+                Chain: ${s.chain.length}
+              </span>
+              <span class="bg-amber-500/20 border border-amber-400/40 px-3 py-1 rounded-xl font-display font-bold text-xs text-amber-300">
+                Combo: ${s.combo}x • Score: ${s.score}
+              </span>
+              <button data-focusable onclick="rerollShiritoriLetter()" ${s.rerollsLeft <= 0 ? 'disabled' : ''}
+                class="btn-game btn-purple disabled:opacity-40 px-3 py-1.5 rounded-xl font-display font-bold text-xs">
+                🎲 Reroll Letter (${s.rerollsLeft}/2)
+              </button>
+            </div>
+          </div>
+
+          <!-- Chain Display & Required Starting Letter -->
+          <div class="bg-gradient-to-b from-emerald-950/50 to-hikari-card border-2 border-emerald-400/50 rounded-3xl p-6 text-center space-y-4">
+            <div class="flex flex-wrap justify-center gap-2 max-h-28 overflow-y-auto">
+              ${s.chain.map((w, idx) => `
+                <span class="px-3 py-1 rounded-xl font-display font-bold text-sm ${idx === s.chain.length - 1 ? 'bg-emerald-400 text-slate-950 scale-105' : 'bg-slate-800 text-slate-300'}">
+                  ${w}
+                </span>
+              `).join(' → ')}
+            </div>
+
+            <div class="pt-2">
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-bold">Next Word Must Start With</div>
+              <div class="font-display font-bold text-5xl text-amber-300 mt-1">"${req.letter.toUpperCase()}"</div>
+              ${req.usedFallback ? `
+                <div class="text-xs text-sky-300 mt-1">
+                  ⚡ Smart Edge-Case Rule: "${lastWord}" ends in rare letter <strong>"${req.deadChar}"</strong>, so we chained from second-to-last letter <strong>"${req.letter}"</strong>!
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Built-In Special Character Bar + Shortcut Hint -->
+            <div class="space-y-2 pt-2">
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${specialChars.map(ch => `
+                  <button type="button" onclick="insertShiritoriChar('${ch}')"
+                    class="btn-game btn-surface w-9 h-9 rounded-xl font-display font-bold text-base text-amber-200 hover:border-amber-400">
+                    ${ch}
+                  </button>
+                `).join('')}
+              </div>
+              <div class="text-[11px] text-slate-400">Auto-shortcuts enabled: <code class="text-amber-300">th→þ</code>, <code class="text-amber-300">dh→ð</code>, <code class="text-amber-300">ae→æ</code>, <code class="text-amber-300">oe→ö</code></div>
+            </div>
+
+            <form onsubmit="submitShiritoriWord(event)" class="flex gap-3 max-w-lg mx-auto">
+              <input id="shiritori-input" autofocus autocomplete="off" oninput="autoConvertNordicShortcuts(this)"
+                placeholder="Type a word starting with '${req.letter}'..."
+                class="flex-1 bg-slate-900 border-2 border-emerald-400 rounded-2xl px-4 py-3.5 text-lg font-bold text-white outline-none">
+              <button type="submit" class="btn-game btn-gold px-6 py-3.5 rounded-2xl font-display font-bold text-base">
+                Chain 🔗
+              </button>
+            </form>
+          </div>
+
+          <!-- Deck Synergy Bonus Highlight Area -->
+          <div class="bg-hikari-card border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs font-display font-bold text-sky-300 uppercase mb-2">✨ Deck-Synergy Bonus Cards (Type words from your deck for +2x Combo &amp; Card Grading XP!)</div>
+            <div class="flex flex-wrap gap-2">
+              ${getAllDeckCards().map(c => {
+                const gm = GRADE_META[c.grade];
+                const hit = s.synergyHighlights.includes(c.word.toLowerCase());
+                return `
+                  <span class="${hit ? 'ring-2 ring-amber-400 scale-105' : ''} ${gm.badgeCss} px-3 py-1 rounded-xl text-xs font-bold">
+                    ${gm.icon} ${c.word} (${c.translation})
+                  </span>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.insertShiritoriChar = function(ch) {
+      const inp = document.getElementById('shiritori-input');
+      if (!inp) return;
+      inp.value += ch;
+      inp.focus();
+    };
+
+    window.autoConvertNordicShortcuts = function(inp) {
+      inp.value = inp.value
+        .replace(/th/g, 'þ')
+        .replace(/TH/g, 'Þ')
+        .replace(/dh/g, 'ð')
+        .replace(/ae/g, 'æ')
+        .replace(/oe/g, 'ö');
+    };
+
+    window.rerollShiritoriLetter = function() {
+      const s = shiritoriSession;
+      if (!s || s.rerollsLeft <= 0) return;
+      s.rerollsLeft -= 1;
+      const starters = ['sól', 'ljós', 'dreki', 'vatn', 'eldur', 'stjarna', 'rún', 'bók'];
+      const pick = starters[Math.floor(Math.random() * starters.length)];
+      s.chain.push(pick);
+      sfx.coin();
+      renderCurrentView();
+      showToast(`🎲 Rerolled chain anchor to "${pick}"!`, "info");
+    };
+
+    window.submitShiritoriWord = function(e) {
+      e.preventDefault();
+      const s = shiritoriSession;
+      const inp = document.getElementById('shiritori-input');
+      const word = inp.value.toLowerCase().trim();
+      if (word.length < 2) return;
+
+      const lastWord = s.chain[s.chain.length - 1];
+      const req = getRequiredShiritoriLetter(lastWord);
+
+      if (!word.startsWith(req.letter)) {
+        inp.classList.add('animate-shake');
+        setTimeout(() => inp.classList.remove('animate-shake'), 350);
+        sfx.damage();
+        showToast(`Word must start with "${req.letter.toUpperCase()}"!`, "danger");
+        return;
+      }
+
+      if (s.chain.includes(word)) {
+        showToast(`"${word}" was already used in this chain!`, "danger");
+        return;
+      }
+
+      s.chain.push(word);
+
+      // Check Deck Synergy!
+      const deckCards = getAllDeckCards();
+      const matchedDeckCard = deckCards.find(c =>
+        c.word.toLowerCase() === word || (c.reading && c.reading.toLowerCase().includes(word))
+      );
+
+      if (matchedDeckCard) {
+        s.combo += 2;
+        s.synergyHighlights.push(matchedDeckCard.word.toLowerCase());
+        recordCardAttempt(matchedDeckCard.id, true, 1);
+        rewardPlayer(15, 20, `⚡ DECK SYNERGY! "${matchedDeckCard.word}" gained Card Grading XP!`);
+      } else {
+        s.combo += 1;
+        rewardPlayer(6, 8);
+      }
+
+      s.score += 10 * s.combo;
+      sfx.combo(s.combo);
+      renderCurrentView();
+      setTimeout(() => document.getElementById('shiritori-input')?.focus(), 20);
+    };
+
+    // ==================== MINIGAME D: METEORIZE ====================
+    let meteorGame = null, meteorAnimId = null;
+
+    function renderMeteorizeScreen() {
+      return `
+        <div class="max-w-4xl mx-auto space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <button data-focusable onclick="cleanupActiveMinigames(); renderCurrentView();" class="btn-game btn-surface px-4 py-2 rounded-xl font-display font-bold text-xs">← Exit Arcade</button>
+            <div class="flex items-center gap-3">
+              <span id="meteor-souls-pill" class="bg-rose-500/20 border border-rose-500/40 px-3 py-1.5 rounded-xl font-display font-bold text-xs text-rose-300">Run Souls: ❤️❤️❤️❤️❤️</span>
+              <span class="bg-amber-500/20 border border-amber-400/40 px-3 py-1.5 rounded-xl font-display font-bold text-xs text-amber-300">Score: <span id="meteor-score">0</span></span>
+            </div>
+          </div>
+          <div id="meteor-canvas-wrap" class="relative w-full h-[360px] bg-gradient-to-b from-[#050811] via-[#0f172a] to-[#1e1b4b] rounded-3xl border-2 border-sky-500/50 overflow-hidden shadow-2xl">
+            <canvas id="meteor-canvas" class="w-full h-full block"></canvas>
+          </div>
+          <form onsubmit="fireMeteorLaser(event)" class="flex gap-3">
+            <input id="meteor-input" autocomplete="off" placeholder="Type translation of falling meteor &amp; hit Enter..." class="flex-1 bg-hikari-card border-2 border-amber-400 rounded-2xl px-5 py-4 text-base font-bold text-white outline-none">
+            <button type="submit" class="btn-game btn-gold px-6 py-4 rounded-2xl font-display font-bold">BLAST 🚀</button>
+          </form>
+        </div>
+      `;
+    }
+
+    window.startMeteorizeGame = function() {
+      const pool = getAllDeckCards();
+      if (pool.length === 0) return;
+      state.activeGame = 'meteorize';
+      renderCurrentView();
+      setTimeout(() => {
+        const canvas = document.getElementById('meteor-canvas');
+        const wrap = document.getElementById('meteor-canvas-wrap');
+        if (!canvas || !wrap) return;
+        canvas.width = wrap.clientWidth;
+        canvas.height = wrap.clientHeight;
+        meteorGame = { canvas, ctx: canvas.getContext('2d'), pool, meteors: [], score: 0, runSouls: 5, timer: 0, running: true };
+        document.getElementById('meteor-input')?.focus();
+        loopMeteorize();
+      }, 30);
+    };
+
+    window.fireMeteorLaser = function(e) {
+      e.preventDefault();
+      if (!meteorGame || !meteorGame.running) return;
+      const inp = document.getElementById('meteor-input');
+      const guess = inp.value.toLowerCase().trim();
+      inp.value = '';
+      const idx = meteorGame.meteors.findIndex(m => m.translation.toLowerCase() === guess);
+      if (idx !== -1) {
+        const hit = meteorGame.meteors.splice(idx, 1)[0];
+        sfx.explode();
+        recordCardAttempt(hit.cardId, true, 1);
+        meteorGame.score += 10;
+        rewardPlayer(5, 8);
+        document.getElementById('meteor-score').textContent = meteorGame.score;
+      }
+    };
+
+    function loopMeteorize() {
+      if (!meteorGame || !meteorGame.running) return;
+      const { ctx, canvas } = meteorGame;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      meteorGame.timer++;
+      if (meteorGame.timer % 120 === 1) {
+        const c = meteorGame.pool[Math.floor(Math.random() * meteorGame.pool.length)];
+        meteorGame.meteors.push({ x: 70 + Math.random() * Math.max(80, canvas.width - 140), y: -20, word: c.word, translation: c.translation, cardId: c.id });
+      }
+      for (let i = meteorGame.meteors.length - 1; i >= 0; i--) {
+        const m = meteorGame.meteors[i];
+        m.y += 1.05;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(m.x - 50, m.y - 16, 100, 32, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 15px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.word, m.x, m.y + 5);
+
+        if (m.y > canvas.height - 15) {
+          meteorGame.meteors.splice(i, 1);
+          meteorGame.runSouls -= 1;
+          sfx.damage();
+          const pill = document.getElementById('meteor-souls-pill');
+          if (pill) pill.textContent = `Run Souls: ${'❤️'.repeat(Math.max(0, meteorGame.runSouls))}`;
+          if (meteorGame.runSouls <= 0) {
+            showToast(`💥 Meteorize Over! Score: ${meteorGame.score}`, "danger");
+            cleanupActiveMinigames();
+            renderCurrentView();
+            return;
+          }
+        }
+      }
+      meteorAnimId = requestAnimationFrame(loopMeteorize);
+    }
+
+    function cleanupActiveMinigames() {
+      if (dungeonTimerInterval) clearInterval(dungeonTimerInterval);
+      if (meteorGame) meteorGame.running = false;
+      if (meteorAnimId) cancelAnimationFrame(meteorAnimId);
+      state.activeGame = null;
+    }
+
+    // ==================== VIEW 4: ANIMATED TIERED LOOT CHEST SHELVES SHOP ====================
+    function renderShopView() {
+      const shelves = [
+        {
+          tier: 'low',
+          shelfName: '🪵 LOW TIER SHELF — Rustic Oak Stand',
+          shelfStyle: 'from-amber-950/70 via-[#241811] to-hikari-card border-amber-700',
+          chestName: 'Traveler’s Wooden Chest',
+          icon: '📦',
+          cost: 80,
+          glow: 'shadow-[0_0_25px_rgba(180,83,9,0.45)]',
+          odds: '75% Cardboard Card (Wanted Boosted!) • 25% Rays Pouch'
+        },
+        {
+          tier: 'mid',
+          shelfName: '⚙️ MID TIER SHELF — Forged Iron Pedestal',
+          shelfStyle: 'from-slate-800 via-hikari-card to-sky-950 border-sky-400',
+          chestName: 'Runic Iron Reliquary',
+          icon: '🧰',
+          cost: 180,
+          glow: 'shadow-[0_0_30px_rgba(56,189,248,0.45)]',
+          odds: '55% Bronze/Metallic Card • 30% Wanted Cardboard Card • 15% 2x Ray Charm'
+        },
+        {
+          tier: 'rare',
+          shelfName: '👑 RARE TIER SHELF — Astral Prism Altar',
+          shelfStyle: 'from-fuchsia-950 via-indigo-950 to-hikari-card border-pink-400',
+          chestName: 'Mythic Astral Vault',
+          icon: '💎',
+          cost: 350,
+          glow: 'shadow-[0_0_38px_rgba(236,72,153,0.65)]',
+          odds: '50% Holographic/Metallic Card • 35% Guaranteed Wanted Card • 15% 600 Rays Jackpot'
+        }
+      ];
+
+      return `
+        <div class="space-y-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-amber-500/20 via-hikari-card to-indigo-950 border-2 border-amber-400/50 rounded-3xl p-6">
+            <div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">🧰 Animated Loot Chest Shelves</h2>
+              <p class="text-slate-300 text-sm">Open chests across three illuminated shelves! Any Cardboard card drop that matches your <button onclick="openWantedModal()" class="text-indigo-300 underline font-bold">Global Wanted Board</button> automatically crosses it off!</p>
+            </div>
+            <div class="bg-slate-900/90 border border-amber-400/50 px-5 py-3 rounded-2xl flex items-center gap-2 shrink-0">
+              <span class="text-2xl">☀️</span>
+              <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Your Rays</div>
+                <div class="font-display font-bold text-xl text-amber-300">${state.rays}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Animated Display Shelves -->
+          <div class="space-y-6">
+            ${shelves.map(sh => `
+              <div class="bg-gradient-to-r ${sh.shelfStyle} border-2 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
+                <div class="text-xs font-display font-bold tracking-wider uppercase text-slate-300 mb-4">${sh.shelfName}</div>
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
+                  <div class="flex items-center gap-5">
+                    <div id="chest-icon-${sh.tier}" class="chest-float w-20 h-20 rounded-2xl bg-black/40 border-2 border-white/20 flex items-center justify-center text-5xl ${sh.glow} shrink-0">
+                      ${sh.icon}
+                    </div>
+                    <div>
+                      <h3 class="font-display font-bold text-xl text-white">${sh.chestName}</h3>
+                      <p class="text-xs text-slate-300 mt-1">${sh.odds}</p>
+                    </div>
+                  </div>
+                  <button data-focusable onclick="purchaseTieredChest('${sh.tier}', ${sh.cost})"
+                    class="btn-game btn-gold px-6 py-4 rounded-2xl font-display font-bold text-sm w-full sm:w-auto shrink-0">
+                    Unlock Chest — ${sh.cost} ☀️
+                  </button>
+                </div>
+                <!-- Animated Shelf Ledge Bar -->
+                <div class="h-2.5 w-full bg-black/50 rounded-full mt-5 border-t border-white/15"></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.purchaseTieredChest = function(tier, cost) {
+      if (state.rays < cost) {
+        showToast("Not enough Rays ☀️! Play Flashcards or Minigames to earn more.", "danger");
+        return;
+      }
+      state.rays -= cost;
+      updateHUD();
+
+      const chestEl = document.getElementById(`chest-icon-${tier}`);
+      if (chestEl) chestEl.classList.add('chest-shake');
+      sfx.evolve();
+
+      setTimeout(() => {
+        if (chestEl) chestEl.classList.remove('chest-shake');
+
+        const course = state.courses[state.activeLang];
+        const lexicon = getActiveLexicon();
+        const unfulfilledWanted = state.wantedBoard.filter(w => !w.fulfilled);
+
+        // Pick a card (high chance to pull from Global Wanted Board if available!)
+        let pickedEntry = null;
+        if (unfulfilledWanted.length > 0 && Math.random() < (tier === 'rare' ? 0.85 : 0.65)) {
+          const w = unfulfilledWanted[Math.floor(Math.random() * unfulfilledWanted.length)];
+          pickedEntry = { word: w.word, reading: w.reading, meanings: [w.translation] };
+        } else {
+          pickedEntry = lexicon[Math.floor(Math.random() * lexicon.length)];
+        }
+
+        const rolledGrade = tier === 'rare' ? (Math.random() < 0.5 ? 'holographic' : 'cardboard')
+          : tier === 'mid' ? (Math.random() < 0.55 ? 'bronze' : 'cardboard')
+          : 'cardboard';
+
+        const newCard = normalizeCard({
+          id: `chest-${Date.now()}`,
+          word: pickedEntry.word,
+          reading: pickedEntry.reading,
+          translation: pickedEntry.meanings[0],
+          notes: `Unlocked from ${tier.toUpperCase()} Chest`,
+          grade: rolledGrade,
+          correctCount: GRADE_META[rolledGrade].minPts
+        });
+
+        course.decks[0].cards.push(newCard);
+        const fulfilledWanted = checkAndFulfillWantedCard(newCard.word);
+
+        const gm = GRADE_META[rolledGrade];
+        document.getElementById('crate-emoji').textContent = gm.icon;
+        document.getElementById('crate-title').textContent = `${gm.label} Card Unlocked!`;
+        document.getElementById('crate-desc').textContent = `You pulled "${newCard.word}" (${newCard.translation}) and added it to ${course.decks[0].title}!`;
+
+        const banner = document.getElementById('crate-wanted-banner');
+        if (fulfilledWanted) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `📌 WANTED LIST MATCH! "${newCard.word}" has been crossed off your Global Wanted Board!`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        openModal('crate-modal');
+        syncToCloud();
+        renderCurrentView();
+      }, 520);
+    };
+
+    // ==================== VIEW 5: DICTIONARY ====================
+    function renderDictionaryView() {
+      const meta = COURSES_META[state.activeLang];
+      const lexicon = getActiveLexicon();
+      const q = state.dictQuery.toLowerCase().trim();
+      const results = q
+        ? lexicon.filter(e => e.word.toLowerCase().includes(q) || (e.reading && e.reading.toLowerCase().includes(q)) || e.meanings.some(m => m.toLowerCase().includes(q)))
+        : lexicon;
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">📖 ${meta.flag} ${meta.name} Dictionary</h2>
+            <p class="text-slate-400 text-sm">Add words to your deck as Cardboard cards or pin them to your Wanted Board.</p>
+          </div>
+          <input id="dict-search-input" type="text" value="${state.dictQuery}" oninput="handleDictSearch(this.value)"
+            placeholder="Search rune, word, reading, or meaning..."
+            class="w-full bg-hikari-card border-2 border-slate-700 focus:border-amber-400 rounded-2xl px-5 py-3.5 text-base text-white outline-none">
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${results.map(entry => `
+              <div class="bg-hikari-card border-2 border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-display font-bold text-2xl text-white">${entry.word}</span>
+                    <span class="text-xs text-sky-400 font-semibold">${entry.reading || ''}</span>
+                  </div>
+                  <div class="text-sm text-slate-300 mt-0.5">${entry.meanings.join(', ')}</div>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button onclick="pinToWantedBoard('${entry.word.replace(/'/g, "\\'")}', '${(entry.reading || '').replace(/'/g, "\\'")}', '${entry.meanings[0].replace(/'/g, "\\'")}')"
+                    class="btn-game btn-surface px-2.5 py-2 rounded-xl text-xs font-bold" title="Pin to Wanted Board">📌</button>
+                  <button onclick="quickAddDictWord('${entry.word.replace(/'/g, "\\'")}', '${(entry.reading || '').replace(/'/g, "\\'")}', '${entry.meanings[0].replace(/'/g, "\\'")}')"
+                    class="btn-game btn-gold px-3 py-2 rounded-xl font-display font-bold text-xs">+ Deck</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.handleDictSearch = function(val) {
+      state.dictQuery = val;
+      renderCurrentView();
+      const inp = document.getElementById('dict-search-input');
+      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    };
+
+    window.quickAddDictWord = function(word, reading, translation) {
+      const course = state.courses[state.activeLang];
+      const targetDeck = course.decks[0];
+      if (targetDeck.cards.some(c => c.word === word)) {
+        showToast(`"${word}" is already in your deck!`, "info");
+        return;
+      }
+      targetDeck.cards.push(normalizeCard({
+        id: `dict-${Date.now()}`,
+        word,
+        reading,
+        translation,
+        notes: "Added from Dictionary",
+        grade: 'cardboard',
+        correctCount: 0
+      }));
+      checkAndFulfillWantedCard(word);
+      rewardPlayer(3, 5, `Added "${word}"!`);
+    };
+
+    // ==================== VIEW 6: JOURNAL ====================
+    function renderJournalView() {
+      const course = state.courses[state.activeLang];
+      const meta = COURSES_META[state.activeLang];
+      const lexicon = getActiveLexicon();
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 space-y-5">
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">✍️ ${meta.flag} ${meta.name} Journal</h2>
+            <form onsubmit="saveJournalEntry(event)" class="bg-hikari-card border-2 border-slate-800 rounded-3xl p-5 space-y-4">
+              <input id="journal-title" required placeholder="Entry Title..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 font-display font-bold text-white">
+              <textarea id="journal-body" rows="5" required placeholder="Write in ${meta.name}..." class="w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 text-white"></textarea>
+              <button type="submit" class="btn-game btn-gold px-6 py-3 rounded-2xl font-display font-bold text-sm">Save Entry (+25 Rays ☀️)</button>
+            </form>
+            <div class="space-y-3">
+              ${course.journals.map(j => `
+                <div class="bg-hikari-surface border border-slate-700 rounded-2xl p-4">
+                  <div class="flex justify-between font-display font-bold text-white"><span>${j.title}</span><span class="text-xs text-slate-400">${j.date}</span></div>
+                  <p class="text-sm text-slate-200 mt-1">${j.content}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-hikari-card border-2 border-purple-500/40 rounded-3xl p-5 h-fit space-y-3">
+            <h3 class="font-display font-bold text-lg text-white">🔎 Quick Word Helper</h3>
+            <div class="space-y-2 max-h-80 overflow-y-auto">
+              ${lexicon.slice(0, 12).map(e => `
+                <div class="bg-hikari-surface border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-white">${e.word}</div>
+                    <div class="text-xs text-slate-400">${e.meanings.join(', ')}</div>
+                  </div>
+                  <button type="button" onclick="insertWordToJournal('${e.word.replace(/'/g, "\\'")}')" class="btn-game btn-cyan px-2.5 py-1 rounded-lg text-xs font-bold">Insert</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.insertWordToJournal = function(word) {
+      const ta = document.getElementById('journal-body');
+      if (ta) { ta.value += (ta.value ? ' ' : '') + word; ta.focus(); }
+    };
+
+    window.saveJournalEntry = function(e) {
+      e.preventDefault();
+      const course = state.courses[state.activeLang];
+      course.journals.unshift({
+        id: `j-${Date.now()}`,
+        date: new Date().toLocaleDateString(),
+        title: document.getElementById('journal-title').value.trim(),
+        content: document.getElementById('journal-body').value.trim()
+      });
+      rewardPlayer(25, 20, "Journal Published!");
+      renderCurrentView();
+    };
+
+    // ==================== VIEW 7: PROFILE ====================
+    function renderProfileView() {
+      const isSignedIn = state.user && !state.user.isAnonymous;
+      return `
+        <div class="max-w-3xl mx-auto space-y-6">
+          <div class="bg-hikari-card border-2 border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-6">
+            <img src="${state.profile.pfp}" onerror="this.src='https://placehold.co/120x120/1e293b/fbbf24?text=HK'" class="w-24 h-24 rounded-3xl object-cover border-4 border-amber-400">
+            <div class="flex-1 text-center sm:text-left space-y-1">
+              <h2 class="font-display font-bold text-2xl text-white">${state.profile.username}</h2>
+              <p class="text-slate-300 text-sm">${state.profile.bio}</p>
+              <div class="text-xs text-emerald-300 font-bold pt-1">🏪 Le Card Store Reputation: ${state.cardStore.rep} • Posters Hung: ${state.cardStore.posters.length}</div>
+            </div>
+            <div>
+              ${isSignedIn
+                ? `<button onclick="handleSignOut()" class="btn-game btn-rose px-4 py-2.5 rounded-xl font-display font-bold text-xs">Sign Out</button>`
+                : `<button onclick="openModal('auth-modal')" class="btn-game btn-cyan px-4 py-2.5 rounded-xl font-display font-bold text-xs">☁️ Sync Account</button>`}
+            </div>
+          </div>
+
+          <form onsubmit="saveProfileEdits(event)" class="bg-hikari-card border-2 border-slate-800 rounded-3xl p-6 space-y-4">
+            <h3 class="font-display font-bold text-xl text-white">Customize Profile</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input id="prof-name" value="${state.profile.username}" required class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              <input id="prof-pfp" value="${state.profile.pfp}" placeholder="Avatar Image URL" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+            </div>
+            <textarea id="prof-bio" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">${state.profile.bio}</textarea>
+            <button type="submit" class="btn-game btn-gold px-6 py-3 rounded-2xl font-display font-bold text-sm">Save Profile</button>
+          </form>
+        </div>
+      `;
+    }
+
+    window.saveProfileEdits = function(e) {
+      e.preventDefault();
+      state.profile.username = document.getElementById('prof-name').value.trim();
+      state.profile.pfp = document.getElementById('prof-pfp').value.trim() || state.profile.pfp;
+      state.profile.bio = document.getElementById('prof-bio').value.trim();
+      updateHUD();
+      syncToCloud();
+      renderCurrentView();
+      showToast("Profile saved & synced!", "success");
+    };
+
+    // ==================== MAIN VIEW DISPATCHER ====================
+    function renderCurrentView() {
+      const view = document.getElementById('app-view');
+      switch (state.currentTab) {
+        case 'flashcards': view.innerHTML = renderFlashcardsView(); break;
+        case 'decks': view.innerHTML = renderDecksView(); break;
+        case 'minigames': view.innerHTML = renderMinigamesView(); break;
+        case 'shop': view.innerHTML = renderShopView(); break;
+        case 'dictionary': view.innerHTML = renderDictionaryView(); break;
+        case 'journal': view.innerHTML = renderJournalView(); break;
+        case 'profile': view.innerHTML = renderProfileView(); break;
+      }
+    }
+
+    // Keyboard & Gamepad Support
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space' && state.currentTab === 'flashcards' && state.srsSession) {
+        e.preventDefault();
+        flipSrsCard();
+      }
+    });
+
+    let focusIdx = 0, lastPad = 0;
+    function pollGamepads() {
+      const pad = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+      if (pad && Date.now() - lastPad > 180) {
+        const items = Array.from(document.querySelectorAll('[data-focusable]:not([disabled])')).filter(el => el.offsetParent !== null);
+        if (items.length > 0) {
+          if (pad.buttons[13]?.pressed || pad.buttons[15]?.pressed) {
+            items.forEach(el => el.classList.remove('gamepad-focus'));
+            focusIdx = (focusIdx + 1) % items.length;
+            items[focusIdx].classList.add('gamepad-focus');
+            lastPad = Date.now();
+          } else if (pad.buttons[12]?.pressed || pad.buttons[14]?.pressed) {
+            items.forEach(el => el.classList.remove('gamepad-focus'));
+            focusIdx = (focusIdx - 1 + items.length) % items.length;
+            items[focusIdx].classList.add('gamepad-focus');
+            lastPad = Date.now();
+          } else if (pad.buttons[0]?.pressed) {
+            items[focusIdx]?.click();
+            lastPad = Date.now() + 80;
+          }
+        }
+      }
+      requestAnimationFrame(pollGamepads);
+    }
+
+    window.onload = function() {
+      renderNavigation();
+      updateHUD();
+      renderCurrentView();
+      initAuth();
+      pollGamepads();
+    };
+  </script>
+</body>
+</html>

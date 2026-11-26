@@ -599,6 +599,7 @@
       createUserWithEmailAndPassword,
       GoogleAuthProvider,
       signInWithPopup,
+      linkWithPopup,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -610,10 +611,18 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'hikari-v02-app';
-    let firebaseConfig = null;
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyD3RSOFazEhS3UBlPJUQ2Oy1hnR7nmvGG4",
+      authDomain: "hikari-789ed.firebaseapp.com",
+      projectId: "hikari-789ed",
+      storageBucket: "hikari-789ed.firebasestorage.app",
+      messagingSenderId: "441935375989",
+      appId: "1:441935375989:web:49c9a7abee60db0e52123c"
+    };
+    let firebaseConfig = defaultFirebaseConfig;
     try {
       if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        firebaseConfig = JSON.parse(__firebase_config);
+        firebaseConfig = { ...defaultFirebaseConfig, ...JSON.parse(__firebase_config) };
       }
     } catch (e) {}
 
@@ -690,30 +699,30 @@
     // ==================== MULTI-LANGUAGE LEXICONS (Including Elder Futhark, Old Norse, Icelandic) ====================
     const LEXICONS = {
       ef: [
-        { id: "ef1", word: "ᚠ", reading: "Fehu (f)", pos: "rune", meanings: ["wealth", "cattle", "abundance"], lang: "ef" },
-        { id: "ef2", word: "ᚢ", reading: "Uruz (u)", pos: "rune", meanings: ["aurochs", "strength", "vitality"], lang: "ef" },
-        { id: "ef3", word: "ᚦ", reading: "Thurisaz (þ/th)", pos: "rune", meanings: ["giant", "thorn", "defense"], lang: "ef" },
-        { id: "ef4", word: "ᚨ", reading: "Ansuz (a)", pos: "rune", meanings: ["god", "odin", "wisdom", "mouth"], lang: "ef" },
-        { id: "ef5", word: "ᚱ", reading: "Raido (r)", pos: "rune", meanings: ["ride", "journey", "wagon"], lang: "ef" },
-        { id: "ef6", word: "ᚲ", reading: "Kenaz (k)", pos: "rune", meanings: ["torch", "knowledge", "fire"], lang: "ef" },
-        { id: "ef7", word: "ᚷ", reading: "Gebo (g)", pos: "rune", meanings: ["gift", "generosity", "exchange"], lang: "ef" },
-        { id: "ef8", word: "ᚹ", reading: "Wunjo (w)", pos: "rune", meanings: ["joy", "bliss", "harmony"], lang: "ef" },
-        { id: "ef9", word: "ᚺ", reading: "Hagalaz (h)", pos: "rune", meanings: ["hail", "storm", "disruption"], lang: "ef" },
-        { id: "ef10", word: "ᚾ", reading: "Nauthiz (n)", pos: "rune", meanings: ["need", "necessity", "endurance"], lang: "ef" },
-        { id: "ef11", word: "ᛁ", reading: "Isa (i)", pos: "rune", meanings: ["ice", "stillness", "focus"], lang: "ef" },
-        { id: "ef12", word: "ᛃ", reading: "Jera (j/y)", pos: "rune", meanings: ["year", "harvest", "cycle"], lang: "ef" },
-        { id: "ef13", word: "ᛇ", reading: "Eihwaz (ei)", pos: "rune", meanings: ["yew tree", "resilience", "yggdrasil"], lang: "ef" },
-        { id: "ef14", word: "ᛈ", reading: "Perthro (p)", pos: "rune", meanings: ["fate", "dice cup", "mystery"], lang: "ef" },
-        { id: "ef15", word: "ᛉ", reading: "Algiz (z)", pos: "rune", meanings: ["elk", "protection", "shield"], lang: "ef" },
-        { id: "ef16", word: "ᛊ", reading: "Sowilo (s)", pos: "rune", meanings: ["sun", "light", "victory"], lang: "ef" },
-        { id: "ef17", word: "ᛏ", reading: "Tiwaz (t)", pos: "rune", meanings: ["tyr", "justice", "honor"], lang: "ef" },
-        { id: "ef18", word: "ᛒ", reading: "Berkano (b)", pos: "rune", meanings: ["birch", "birth", "growth"], lang: "ef" },
-        { id: "ef19", word: "ᛖ", reading: "Ehwaz (e)", pos: "rune", meanings: ["horse", "trust", "teamwork"], lang: "ef" },
-        { id: "ef20", word: "ᛗ", reading: "Mannaz (m)", pos: "rune", meanings: ["human", "mankind", "mind"], lang: "ef" },
-        { id: "ef21", word: "ᛚ", reading: "Laguz (l)", pos: "rune", meanings: ["water", "lake", "flow"], lang: "ef" },
-        { id: "ef22", word: "ᛜ", reading: "Ingwaz (ng)", pos: "rune", meanings: ["seed", "fertility", "potential"], lang: "ef" },
-        { id: "ef23", word: "ᛞ", reading: "Dagaz (d)", pos: "rune", meanings: ["day", "dawn", "awakening"], lang: "ef" },
-        { id: "ef24", word: "ᛟ", reading: "Othala (o)", pos: "rune", meanings: ["heritage", "ancestral home", "estate"], lang: "ef" }
+        { id: "ef1", word: "ᚠ", reading: "Fehu", transliteration: "f", pos: "rune", meanings: ["f"], lang: "ef", notes: "A crisp f sound, as in 'fehu'." },
+        { id: "ef2", word: "ᚢ", reading: "Uruz", transliteration: "u", pos: "rune", meanings: ["u"], lang: "ef", notes: "A rounded u sound; say 'oo' as in food." },
+        { id: "ef3", word: "ᚦ", reading: "Thurisaz", transliteration: "þ", pos: "rune", meanings: ["þ", "th"], lang: "ef", notes: "Voiceless th, as in 'thin'." },
+        { id: "ef4", word: "ᚨ", reading: "Ansuz", transliteration: "a", pos: "rune", meanings: ["a"], lang: "ef", notes: "An open a sound, roughly as in 'father'." },
+        { id: "ef5", word: "ᚱ", reading: "Raidō", transliteration: "r", pos: "rune", meanings: ["r"], lang: "ef", notes: "A tapped or rolled r." },
+        { id: "ef6", word: "ᚲ", reading: "Kaunan (Kenaz)", transliteration: "k", pos: "rune", meanings: ["k"], lang: "ef", notes: "A clear k sound, as in 'kite'." },
+        { id: "ef7", word: "ᚷ", reading: "Gebo", transliteration: "g", pos: "rune", meanings: ["g"], lang: "ef", notes: "Hard g, as in 'go', never soft like 'giant'." },
+        { id: "ef8", word: "ᚹ", reading: "Wunjō", transliteration: "w", pos: "rune", meanings: ["w"], lang: "ef", notes: "A w sound, as in 'wind'." },
+        { id: "ef9", word: "ᚺ", reading: "Hagalaz", transliteration: "h", pos: "rune", meanings: ["h"], lang: "ef", notes: "A breathy h sound." },
+        { id: "ef10", word: "ᚾ", reading: "Nauthiz", transliteration: "n", pos: "rune", meanings: ["n"], lang: "ef", notes: "A plain n sound." },
+        { id: "ef11", word: "ᛁ", reading: "Isaz", transliteration: "i", pos: "rune", meanings: ["i"], lang: "ef", notes: "A short i sound, like 'machine' or 'ee'." },
+        { id: "ef12", word: "ᛃ", reading: "Jēra", transliteration: "j", pos: "rune", meanings: ["j"], lang: "ef", notes: "A y sound, as in 'yes'; transliterated j." },
+        { id: "ef13", word: "ᛇ", reading: "Eihwaz", transliteration: "ï", pos: "rune", meanings: ["ï", "ei"], lang: "ef", notes: "A reconstructed diphthong, often written ï or ei." },
+        { id: "ef14", word: "ᛈ", reading: "Perþō", transliteration: "p", pos: "rune", meanings: ["p"], lang: "ef", notes: "A light p sound, as in 'spin'." },
+        { id: "ef15", word: "ᛉ", reading: "Algiz", transliteration: "z", pos: "rune", meanings: ["z"], lang: "ef", notes: "A z sound; exact historical value is debated." },
+        { id: "ef16", word: "ᛊ", reading: "Sōwilō", transliteration: "s", pos: "rune", meanings: ["s"], lang: "ef", notes: "A clear s sound, as in 'sun'." },
+        { id: "ef17", word: "ᛏ", reading: "Tīwaz", transliteration: "t", pos: "rune", meanings: ["t"], lang: "ef", notes: "A crisp t sound." },
+        { id: "ef18", word: "ᛒ", reading: "Berkanan", transliteration: "b", pos: "rune", meanings: ["b"], lang: "ef", notes: "A b sound, as in 'birch'." },
+        { id: "ef19", word: "ᛖ", reading: "Ehwaz", transliteration: "e", pos: "rune", meanings: ["e"], lang: "ef", notes: "A short e sound, approximately as in 'bed'." },
+        { id: "ef20", word: "ᛗ", reading: "Mannaz", transliteration: "m", pos: "rune", meanings: ["m"], lang: "ef", notes: "A plain m sound." },
+        { id: "ef21", word: "ᛚ", reading: "Laguz", transliteration: "l", pos: "rune", meanings: ["l"], lang: "ef", notes: "A clear l sound." },
+        { id: "ef22", word: "ᛜ", reading: "Ingwaz", transliteration: "ŋ", pos: "rune", meanings: ["ŋ", "ng"], lang: "ef", notes: "The ng sound at the end of 'sing'; transliterated ŋ." },
+        { id: "ef23", word: "ᛞ", reading: "Dagaz", transliteration: "d", pos: "rune", meanings: ["d"], lang: "ef", notes: "A d sound, as in 'day'." },
+        { id: "ef24", word: "ᛟ", reading: "Ōþala", transliteration: "o", pos: "rune", meanings: ["o"], lang: "ef", notes: "A rounded o sound; commonly transliterated o." }
       ],
       on: [
         { id: "on1", word: "ljós", reading: "lyohs", pos: "noun", meanings: ["light", "ray"], lang: "on" },
@@ -811,12 +820,12 @@
           downloads: "21.4k",
           badge: "RUNIC",
           cards: [
-            { word: "ᚠ", reading: "Fehu (f)", translation: "Wealth", notes: "First rune of Elder Futhark" },
-            { word: "ᚢ", reading: "Uruz (u)", translation: "Strength", notes: "Wild aurochs power" },
-            { word: "ᚦ", reading: "Thurisaz (þ)", translation: "Thorn", notes: "Giant / defensive thorn" },
-            { word: "ᚨ", reading: "Ansuz (a)", translation: "Wisdom", notes: "Rune of Odin & speech" },
-            { word: "ᚱ", reading: "Raido (r)", translation: "Journey", notes: "Riding & movement" },
-            { word: "ᚲ", reading: "Kenaz (k)", translation: "Torch", notes: "Illuminating fire" }
+            { word: "ᚠ", reading: "Fehu", translation: "f", notes: "Clear f sound; say the rune name aloud." },
+            { word: "ᚢ", reading: "Uruz", translation: "u", notes: "Rounded oo sound." },
+            { word: "ᚦ", reading: "Thurisaz", translation: "þ", notes: "Voiceless th, as in thin." },
+            { word: "ᚨ", reading: "Ansuz", translation: "a", notes: "Open a sound, roughly as in father." },
+            { word: "ᚱ", reading: "Raidō", translation: "r", notes: "Tapped or rolled r." },
+            { word: "ᚲ", reading: "Kaunan (Kenaz)", translation: "k", notes: "Hard k, as in kite." }
           ]
         },
         {
@@ -826,11 +835,11 @@
           downloads: "16.8k",
           badge: "ESSENTIAL",
           cards: [
-            { word: "ᛊ", reading: "Sowilo (s)", translation: "Sun", notes: "Solar light & victory" },
-            { word: "ᛏ", reading: "Tiwaz (t)", translation: "Justice", notes: "Sky god Tyr" },
-            { word: "ᛉ", reading: "Algiz (z)", translation: "Protection", notes: "Elk shield rune" },
-            { word: "ᛞ", reading: "Dagaz (d)", translation: "Dawn", notes: "Breakthrough of day" },
-            { word: "ᛟ", reading: "Othala (o)", translation: "Heritage", notes: "Ancestral hall" }
+            { word: "ᛊ", reading: "Sōwilō", translation: "s", notes: "Clear s sound, as in sun." },
+            { word: "ᛏ", reading: "Tīwaz", translation: "t", notes: "Crisp t sound." },
+            { word: "ᛉ", reading: "Algiz", translation: "z", notes: "Z sound; historical value is debated." },
+            { word: "ᛞ", reading: "Dagaz", translation: "d", notes: "D sound, as in day." },
+            { word: "ᛟ", reading: "Ōþala", translation: "o", notes: "Rounded o sound." }
           ]
         }
       ],
@@ -927,15 +936,18 @@
 
     // ==================== APPLICATION STATE ====================
     function createInitialCourse(lang) {
-      const starterCards = (COMMUNITY_DECKS[lang]?.[0]?.cards || LEXICONS[lang].slice(0, 4).map(e => ({
-        word: e.word,
-        reading: e.reading,
-        translation: e.meanings[0],
-        notes: e.pos
-      }))).map((c, idx) => normalizeCard({
+      const starterSource = lang === 'ef'
+        ? LEXICONS.ef.map(e => ({ word: e.word, reading: e.reading, translation: e.transliteration, notes: e.notes }))
+        : (COMMUNITY_DECKS[lang]?.[0]?.cards || LEXICONS[lang].slice(0, 4).map(e => ({
+            word: e.word,
+            reading: e.reading,
+            translation: e.meanings[0],
+            notes: e.pos
+          })));
+      const starterCards = starterSource.map((c, idx) => normalizeCard({
         id: `${lang}-init-${idx}`,
         ...c,
-        correctCount: idx === 0 ? 3 : 0, // Give 1 Bronze card as example!
+        correctCount: idx === 0 ? 3 : 0,
         grade: idx === 0 ? 'bronze' : 'cardboard'
       }));
 
@@ -999,7 +1011,7 @@
       },
       // Global Wanted Board (shared across Le Card Store & Loot Chests)
       wantedBoard: [
-        { id: 'w-init-1', word: 'ᛟ', reading: 'Othala (o)', translation: 'Heritage', lang: 'ef', fulfilled: false },
+        { id: 'w-init-1', word: 'ᛟ', reading: 'Ōþala', translation: 'o', lang: 'ef', fulfilled: false },
         { id: 'w-init-2', word: 'valhöll', reading: 'val-holl', translation: 'Valhalla', lang: 'on', fulfilled: false }
       ],
       courses: {
@@ -1011,13 +1023,26 @@
         ko: createInitialCourse('ko'),
         fr: createInitialCourse('fr')
       },
-      importedJMdict: null,
-      jmdictCount: LEXICONS.ja.length,
+      importedLexicons: {},
       dictQuery: "",
       srsSession: null,
       activeGame: null,
       inspectedDeckId: null
     };
+
+    function migrateElderFutharkStarter() {
+      const course = state.courses.ef;
+      if (!course?.decks) return;
+      course.decks.forEach(deck => deck.cards.forEach(card => {
+        if (!String(card.id || '').startsWith('ef-init-')) return;
+        const entry = LEXICONS.ef.find(rune => rune.word === card.word);
+        if (!entry) return;
+        card.reading = entry.reading;
+        card.translation = entry.transliteration;
+        card.notes = entry.notes;
+      }));
+    }
+    migrateElderFutharkStarter();
 
     // ==================== SYNTH AUDIO ENGINE ====================
     let audioCtx = null;
@@ -1200,9 +1225,95 @@
       openWantedModal();
     };
 
-    // ==================== FIREBASE CLOUD SYNC ====================
+    // ==================== LOCAL + FIREBASE SAVE / LOAD ====================
+    const LOCAL_SAVE_KEY = 'hikari-v02-save';
+    let dictionaryDbPromise = null;
+
+    function openDictionaryDb() {
+      if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB is unavailable in this browser.'));
+      if (!dictionaryDbPromise) {
+        dictionaryDbPromise = new Promise((resolve, reject) => {
+          const request = indexedDB.open('hikari-v02-storage', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('dictionaries');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+      return dictionaryDbPromise;
+    }
+
+    async function saveImportedDictionary(lang, entries) {
+      const db = await openDictionaryDb();
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction('dictionaries', 'readwrite');
+        transaction.objectStore('dictionaries').put(entries, lang);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    }
+
+    async function loadImportedDictionaries() {
+      try {
+        const db = await openDictionaryDb();
+        await Promise.all(Object.keys(COURSES_META).map(lang => new Promise((resolve, reject) => {
+          const request = db.transaction('dictionaries', 'readonly').objectStore('dictionaries').get(lang);
+          request.onsuccess = () => {
+            if (request.result) state.importedLexicons[lang] = request.result;
+            resolve();
+          };
+          request.onerror = () => reject(request.error);
+        })));
+      } catch (err) {
+        console.warn('Could not load imported dictionaries from IndexedDB.', err);
+      }
+    }
+
+    function saveToLocal() {
+      try {
+        localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify({
+          activeLang: state.activeLang,
+          rays: state.rays,
+          dailyGoal: state.dailyGoal,
+          dailyLimit: state.dailyLimit,
+          soundEnabled: state.soundEnabled,
+          accessibility: state.accessibility,
+          profile: state.profile,
+          inventory: state.inventory,
+          cardStore: state.cardStore,
+          wantedBoard: state.wantedBoard,
+          courses: state.courses
+        }));
+      } catch (err) {
+        console.warn('Could not save Hikari locally. Browser storage may be full.', err);
+      }
+    }
+
+    function loadFromLocal() {
+      try {
+        const data = JSON.parse(localStorage.getItem(LOCAL_SAVE_KEY) || 'null');
+        if (!data) return;
+        if (COURSES_META[data.activeLang]) state.activeLang = data.activeLang;
+        if (typeof data.rays === 'number') state.rays = data.rays;
+        if (typeof data.dailyGoal === 'number') state.dailyGoal = data.dailyGoal;
+        if (typeof data.dailyLimit === 'number') state.dailyLimit = data.dailyLimit;
+        if (typeof data.soundEnabled === 'boolean') state.soundEnabled = data.soundEnabled;
+        if (data.accessibility) state.accessibility = { ...state.accessibility, ...data.accessibility };
+        if (data.profile) state.profile = { ...state.profile, ...data.profile };
+        if (data.inventory) state.inventory = { ...state.inventory, ...data.inventory };
+        if (data.cardStore) state.cardStore = data.cardStore;
+        if (Array.isArray(data.wantedBoard)) state.wantedBoard = data.wantedBoard;
+        if (data.courses) state.courses = { ...state.courses, ...data.courses };
+        if (data.importedLexicons) state.importedLexicons = data.importedLexicons;
+      } catch (err) {
+        console.warn('Saved Hikari data could not be read.', err);
+      }
+    }
+
+    loadFromLocal();
+
     async function syncToCloud() {
-      if (!db || !auth || !auth.currentUser) return;
+      saveToLocal();
+      if (!db || !auth || !auth.currentUser || auth.currentUser.isAnonymous) return;
       try {
         const uid = auth.currentUser.uid;
         const userRef = doc(db, 'artifacts', appId, 'users', uid, 'hikariState', 'v02');
@@ -1238,7 +1349,12 @@
           if (data.inventory) state.inventory = { ...state.inventory, ...data.inventory };
           if (data.cardStore) state.cardStore = JSON.parse(data.cardStore);
           if (data.wantedBoard) state.wantedBoard = JSON.parse(data.wantedBoard);
-          if (data.courses) state.courses = { ...state.courses, ...JSON.parse(data.courses) };
+          if (data.courses) {
+            const cloudCourses = typeof data.courses === 'string' ? JSON.parse(data.courses) : data.courses;
+            state.courses = { ...state.courses, ...cloudCourses };
+          }
+          migrateElderFutharkStarter();
+          saveToLocal();
           updateHUD();
           renderCurrentView();
         }
@@ -1250,7 +1366,7 @@
       try {
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
+        } else if (!auth.currentUser) {
           await signInAnonymously(auth);
         }
       } catch (e) {}
@@ -1271,16 +1387,32 @@
         return;
       }
       try {
-        const res = await signInWithPopup(auth, new GoogleAuthProvider());
+        let res;
+        const provider = new GoogleAuthProvider();
+        if (auth.currentUser?.isAnonymous) {
+          try {
+            res = await linkWithPopup(auth.currentUser, provider);
+          } catch (linkError) {
+            if (linkError.code === 'auth/credential-already-in-use' || linkError.code === 'auth/account-exists-with-different-credential') {
+              showToast("That Google account already has a Hikari save. Signing into it now.", "info");
+              res = await signInWithPopup(auth, provider);
+              await loadFromCloud(res.user.uid);
+            } else {
+              throw linkError;
+            }
+          }
+        } else {
+          res = await signInWithPopup(auth, provider);
+        }
         if (res.user.displayName) state.profile.username = res.user.displayName;
         if (res.user.photoURL) state.profile.pfp = res.user.photoURL;
         closeModal('auth-modal');
-        await syncToCloud();
         updateHUD();
         renderCurrentView();
-        showToast(`Synced with Google as ${state.profile.username}!`, "success");
+        await syncToCloud();
+        showToast(`Progress saved to Google as ${state.profile.username}!`, "success");
       } catch (err) {
-        showToast("Popup blocked in preview frame. Use Email Sign Up below!", "danger");
+        showToast(`Google sign-in failed: ${err.message || 'Check Firebase Auth settings and allowed domains.'}`, "danger");
       }
     };
 
@@ -1545,12 +1677,73 @@
       const btn = document.getElementById('toggle-sound-btn');
       btn.textContent = state.soundEnabled ? 'ON' : 'OFF';
       btn.className = `btn-game ${state.soundEnabled ? 'btn-emerald' : 'btn-rose'} px-4 py-1.5 rounded-xl font-display font-bold text-xs`;
+      saveToLocal();
     };
 
     function getActiveLexicon() {
-      if (state.activeLang === 'ja' && state.importedJMdict) return state.importedJMdict;
-      return LEXICONS[state.activeLang] || [];
+      return state.importedLexicons[state.activeLang] || LEXICONS[state.activeLang] || [];
     }
+
+    function getEntryAnswer(entry) {
+      return state.activeLang === 'ef' ? (entry.transliteration || entry.meanings?.[0] || '') : (entry.meanings?.[0] || '');
+    }
+
+    window.speakRune = function(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech playback is not supported in this browser.', 'info');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.78;
+      window.speechSynthesis.speak(utterance);
+      vibrate(18);
+    };
+
+    window.importDictionaryFile = async function(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const source = await file.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(source);
+        } catch {
+          parsed = source.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+        }
+        const records = Array.isArray(parsed) ? parsed : (parsed.words || parsed.entries || parsed.data || [parsed]);
+        const entries = records.map((item, index) => {
+          const glosses = (item.sense || []).flatMap(s => (s.gloss || [])
+            .filter(g => !g.lang || g.lang === 'eng').map(g => typeof g === 'string' ? g : g.text).filter(Boolean));
+          const kana = item.kana?.[0]?.text || item.reading || '';
+          const kanji = item.kanji?.find(k => k.common)?.text || item.kanji?.[0]?.text || '';
+          const word = item.word || item.text || kanji || kana;
+          const meanings = item.meanings || item.translation ? [item.translation || item.meanings].flat().filter(Boolean) : [...new Set(glosses)];
+          const translation = Array.isArray(meanings) ? meanings.join(', ') : String(meanings || '');
+          if (!word || !translation) return null;
+          return {
+            id: `${state.activeLang}-import-${item.id || index}`,
+            word,
+            reading: item.reading || kana,
+            pos: (item.sense?.[0]?.partOfSpeech || item.pos || []).join?.(', ') || item.pos || 'word',
+            meanings: [translation],
+            lang: state.activeLang
+          };
+        }).filter(Boolean);
+        if (!entries.length) throw new Error('No usable word entries were found.');
+        state.importedLexicons[state.activeLang] = entries;
+        state.dictQuery = '';
+        await saveImportedDictionary(state.activeLang, entries);
+        saveToLocal();
+        renderCurrentView();
+        showToast(`Imported ${entries.length.toLocaleString()} entries into ${COURSES_META[state.activeLang].name}. Saved on this device.`, 'success');
+      } catch (err) {
+        showToast(`Could not import JSON: ${err.message}`, 'danger');
+      } finally {
+        event.target.value = '';
+      }
+    };
 
     function getAllDeckCards() {
       const course = state.courses[state.activeLang];
@@ -1588,8 +1781,11 @@
                   Evolve Your Deck to <span class="text-pink-400">Holographic 🌈</span>
                 </h2>
                 <p class="text-slate-300 text-xs sm:text-sm">
-                  3 correct answers = <span class="text-amber-400 font-bold">Bronze</span> • 7 = <span class="text-slate-200 font-bold">Metallic</span> • 15 = <span class="text-pink-400 font-bold">Holographic</span>. Wrong answers downgrade! Each SRS run starts with 5 fresh Run Souls ❤️.
+                  ${state.activeLang === 'ef'
+                    ? 'Rune-scout training: spot each glyph, say its rune-name, then sound out its Latin transliteration. No memorizing rune meanings—build a 24-rune pronunciation combo!' 
+                    : '3 correct answers = <span class="text-amber-400 font-bold">Bronze</span> • 7 = <span class="text-slate-200 font-bold">Metallic</span> • 15 = <span class="text-pink-400 font-bold">Holographic</span>. Wrong answers downgrade! Each SRS run starts with 5 fresh Run Souls ❤️.'}
                 </p>
+                ${state.activeLang === 'ef' ? `<div class="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3 text-xs text-amber-100"><strong>ᚠ Rune Resonance Lab</strong><br>Learn the rune name + sound value (for example, ᚦ = Thurisaz / þ). Tap 🔊 on a card to hear its reconstructed-style name. Pronunciation is an approximation, not a claim of certainty about ancient accents.</div>` : ''}
 
                 <!-- Separate Daily Goal vs Daily Burnout Limit Bars -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1689,15 +1885,17 @@
             </span>
             <span class="absolute top-4 right-4 text-xs text-slate-200/80 font-bold">${s.index + 1} / ${s.queue.length}</span>
 
-            ${!s.flipped ? `
+                          ${!s.flipped ? `
               ${card.image ? `<img src="${card.image}" onerror="this.style.display='none'" class="w-24 h-24 object-cover rounded-2xl mb-4 border-2 border-white/20">` : ''}
               <div class="font-display font-bold text-4xl sm:text-5xl text-white mb-2 drop-shadow">${card.word}</div>
-              ${card.reading ? `<div class="text-sky-200 font-semibold text-base sm:text-lg">${card.reading}</div>` : ''}
-              <div class="mt-8 text-xs text-white/70 animate-pulse">Tap card or press Space to reveal</div>
+              ${state.activeLang !== 'ef' && card.reading ? `<div class="text-sky-200 font-semibold text-base sm:text-lg">${card.reading}</div>` : ''}
+              ${state.activeLang === 'ef' ? `<div class="text-sky-200 text-sm mt-2">Name the rune and its sound</div>` : ''}
+              <div class="mt-5 text-xs text-white/70 animate-pulse">Tap card or press Space to reveal</div>
             ` : `
-              <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold mb-1">Meaning</div>
+              <div class="text-xs uppercase tracking-widest text-emerald-300 font-bold mb-1">${state.activeLang === 'ef' ? 'Transliteration / Sound value' : 'Meaning'}</div>
               <div class="font-display font-bold text-3xl sm:text-4xl text-emerald-200 mb-2">${card.translation}</div>
-              <div class="text-white/90 text-base font-bold mb-2">${card.word} ${card.reading ? `(${card.reading})` : ''}</div>
+              <div class="text-white/90 text-base font-bold mb-2">${state.activeLang === 'ef' ? `Rune name: ${card.reading || ''}` : `${card.word} ${card.reading ? `(${card.reading})` : ''}`}</div>
+              ${state.activeLang === 'ef' && card.reading ? `<button onclick="event.stopPropagation(); speakRune('${String(card.reading).replace(/'/g, "\\'")}')" class="btn-game btn-surface mt-2 px-4 py-2 rounded-xl text-sm font-bold">🔊 Hear pronunciation</button>` : ''}
               ${card.notes ? `<div class="bg-black/40 border border-white/15 rounded-xl px-4 py-2 text-xs text-slate-200 max-w-md mt-2">${card.notes}</div>` : ''}
             `}
           </div>
@@ -1722,8 +1920,8 @@
         id: null,
         word: e.word,
         reading: e.reading,
-        translation: e.meanings.join(', '),
-        notes: `Dictionary (${e.pos})`,
+        translation: state.activeLang === 'ef' ? (e.transliteration || e.meanings.join(', ')) : e.meanings.join(', '),
+        notes: e.notes || `Dictionary (${e.pos})`,
         correctCount: 0,
         grade: 'cardboard'
       }));
@@ -2270,7 +2468,7 @@
 
         // Standard Buyer inspecting a card from player's deck — player must verify its meaning!
         const targetCard = deckCards[Math.floor(Math.random() * deckCards.length)];
-        const distractors = lexicon
+        const distractors = lexicon.slice(0, 1000)
           .map(e => e.meanings[0])
           .filter(m => m.toLowerCase() !== targetCard.translation.toLowerCase());
         const shuffledDistractors = [...new Set(distractors)].sort(() => Math.random() - 0.5).slice(0, 3);
@@ -2457,7 +2655,7 @@
                   </button>
                 ` : `
                   <div class="bg-slate-900 border border-amber-400/40 rounded-2xl p-3 space-y-2 max-h-64 overflow-y-auto">
-                    ${getActiveLexicon().map(e => `
+                    ${getActiveLexicon().slice(0, 100).map(e => `
                       <div class="border-b border-slate-800 pb-1.5 text-xs flex justify-between gap-2">
                         <span class="font-bold text-white">${e.word} <span class="text-sky-400">${e.reading || ''}</span></span>
                         <span class="text-amber-200">${e.meanings.join(', ')}</span>
@@ -2871,7 +3069,7 @@
       d.defendCard = target;
       d.turn = 'enemy_defend';
 
-      const distractors = lexicon.map(e => e.meanings[0]).filter(m => m.toLowerCase() !== target.translation.toLowerCase());
+      const distractors = lexicon.slice(0, 1000).map(e => e.meanings[0]).filter(m => m.toLowerCase() !== target.translation.toLowerCase());
       const picks = [...new Set(distractors)].sort(() => Math.random() - 0.5).slice(0, 3);
       while (picks.length < 3) picks.push(["Storm", "Iron", "Frost", "Flame"][picks.length]);
       d.defendOptions = [target.translation, ...picks].sort(() => Math.random() - 0.5);
@@ -3412,33 +3610,39 @@
       const lexicon = getActiveLexicon();
       const q = state.dictQuery.toLowerCase().trim();
       const results = q
-        ? lexicon.filter(e => e.word.toLowerCase().includes(q) || (e.reading && e.reading.toLowerCase().includes(q)) || e.meanings.some(m => m.toLowerCase().includes(q)))
+        ? lexicon.filter(e => e.word.toLowerCase().includes(q) || (e.reading && e.reading.toLowerCase().includes(q)) || e.meanings.some(m => m.toLowerCase().includes(q)) || (e.transliteration || '').toLowerCase().includes(q))
         : lexicon;
 
       return `
         <div class="space-y-6">
           <div>
             <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">📖 ${meta.flag} ${meta.name} Dictionary</h2>
-            <p class="text-slate-400 text-sm">Add words to your deck as Cardboard cards or pin them to your Wanted Board.</p>
+            <p class="text-slate-400 text-sm">${state.activeLang === 'ef' ? 'Explore rune names, pronunciation hints, and sound values—never semantic rune meanings.' : 'Add words to this course deck or pin them to your Wanted Board.'}</p>
           </div>
+          <div class="bg-hikari-card border border-slate-700 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div><div class="font-display font-bold text-sm text-white">Import a language dictionary</div><div class="text-xs text-slate-400">JSON arrays, JMdict entries or one-entry-per-line JSON. Imported into ${meta.name} only, saved locally.</div></div>
+            <label class="btn-game btn-cyan px-4 py-2.5 rounded-xl font-display font-bold text-xs text-center cursor-pointer">📂 Choose JSON<input type="file" accept=".json,.jsonl,application/json" onchange="importDictionaryFile(event)" class="hidden"></label>
+          </div>
+          ${state.importedLexicons[state.activeLang] ? `<div class="text-xs text-emerald-300">Using imported dictionary (${state.importedLexicons[state.activeLang].length.toLocaleString()} entries) for this course.</div>` : ''}
           <input id="dict-search-input" type="text" value="${state.dictQuery}" oninput="handleDictSearch(this.value)"
             placeholder="Search rune, word, reading, or meaning..."
             class="w-full bg-hikari-card border-2 border-slate-700 focus:border-amber-400 rounded-2xl px-5 py-3.5 text-base text-white outline-none">
 
+          <div class="text-xs text-slate-400">${results.length > 100 ? `Showing 100 of ${results.length.toLocaleString()} matches. Search to narrow the list.` : `${results.length} entries`}</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${results.map(entry => `
+            ${results.slice(0, 100).map(entry => `
               <div class="bg-hikari-card border-2 border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
                   <div class="flex items-baseline gap-2">
                     <span class="font-display font-bold text-2xl text-white">${entry.word}</span>
                     <span class="text-xs text-sky-400 font-semibold">${entry.reading || ''}</span>
                   </div>
-                  <div class="text-sm text-slate-300 mt-0.5">${entry.meanings.join(', ')}</div>
+                                      <div class="text-sm text-slate-300 mt-0.5">${state.activeLang === 'ef' ? `Sound value: ${entry.transliteration || entry.meanings[0]} • ${entry.notes || ''}` : entry.meanings.join(', ')}</div>
                 </div>
                 <div class="flex gap-1.5 shrink-0">
                   <button onclick="pinToWantedBoard('${entry.word.replace(/'/g, "\\'")}', '${(entry.reading || '').replace(/'/g, "\\'")}', '${entry.meanings[0].replace(/'/g, "\\'")}')"
                     class="btn-game btn-surface px-2.5 py-2 rounded-xl text-xs font-bold" title="Pin to Wanted Board">📌</button>
-                  <button onclick="quickAddDictWord('${entry.word.replace(/'/g, "\\'")}', '${(entry.reading || '').replace(/'/g, "\\'")}', '${entry.meanings[0].replace(/'/g, "\\'")}')"
+                  <button onclick="quickAddDictWord('${entry.word.replace(/'/g, "\\'")}', '${(entry.reading || '').replace(/'/g, "\\'")}', '${(state.activeLang === 'ef' ? (entry.transliteration || entry.meanings[0]) : entry.meanings[0]).replace(/'/g, "\\'")}')"
                     class="btn-game btn-gold px-3 py-2 rounded-xl font-display font-bold text-xs">+ Deck</button>
                 </div>
               </div>
@@ -3593,6 +3797,19 @@
       }
     }
 
+    // Haptic feedback works where the browser/controller exposes vibration support.
+    function vibrate(pattern = 20) {
+      try {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const pad of pads) {
+          const actuator = pad?.vibrationActuator || pad?.hapticActuators?.[0];
+          if (actuator?.playEffect) actuator.playEffect('dual-rumble', { duration: 90, strongMagnitude: 0.45, weakMagnitude: 0.25 });
+          else if (actuator?.pulse) actuator.pulse(0.45, 90);
+        }
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    }
+
     // Keyboard & Gamepad Support
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
@@ -3620,6 +3837,16 @@
             lastPad = Date.now();
           } else if (pad.buttons[0]?.pressed) {
             items[focusIdx]?.click();
+            vibrate(15);
+            lastPad = Date.now() + 80;
+          } else if (pad.buttons[1]?.pressed) {
+            if (state.activeGame) cleanupActiveMinigames();
+            else {
+              const modal = document.querySelector('.fixed.inset-0.z-50:not(.hidden)');
+              if (modal) closeModal(modal.id);
+            }
+            renderCurrentView();
+            vibrate([20, 25, 20]);
             lastPad = Date.now() + 80;
           }
         }
@@ -3627,7 +3854,10 @@
       requestAnimationFrame(pollGamepads);
     }
 
-    window.onload = function() {
+    window.addEventListener('beforeunload', saveToLocal);
+
+    window.onload = async function() {
+      await loadImportedDictionaries();
       renderNavigation();
       updateHUD();
       renderCurrentView();
